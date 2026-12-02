@@ -231,7 +231,9 @@ html[data-deck="classic"] .card.dsw::after,html:not([data-deck]) .card.dsw::afte
 .acts.go button:not(:disabled){animation:glow 1s ease-out 2}
 @keyframes glow{0%{box-shadow:0 0 0 0 rgba(184,242,92,.7)}100%{box-shadow:0 0 0 12px rgba(184,242,92,0)}}
 .status.mine{color:var(--lime);font-weight:600}
-.status .po{color:#d6d6dc;font-weight:500}.status .po b{color:var(--lime);font-weight:700}
+.status .po{color:#d6d6dc;font-weight:500}
+.status.two{flex-direction:column;gap:1px;line-height:1.2}.status.two .po{font-size:12.5px}
+.status .dr b{color:#fff}.status .po b{color:var(--lime);font-weight:700}
 #toast{position:absolute;left:50%;top:0;z-index:30;transform:translate(-50%,0) scale(.6);opacity:0;visibility:hidden;background:var(--lime);color:#0b0b0d;font-weight:700;font-size:15px;padding:9px 20px;border-radius:999px;box-shadow:0 8px 24px rgba(0,0,0,.55),0 0 0 6px rgba(184,242,92,.15);transition:transform .25s ease-in,opacity .25s ease-in,visibility 0s linear .25s;pointer-events:none;white-space:nowrap}
 #toast.show{transform:translate(-50%,0) scale(1);opacity:1;visibility:visible;transition:transform .34s cubic-bezier(.2,1.5,.4,1),opacity .2s ease-out}
 @media (prefers-reduced-motion:reduce){.acts.go button{animation:none!important}#toast{transition:none}}
@@ -793,6 +795,27 @@ function score5(c){
 const COMB={};
 function combos(n){if(COMB[n])return COMB[n];const r=[];const f=(st,a)=>{if(a.length===5){r.push(a.slice());return}for(let i=st;i<n;i++){a.push(i);f(i+1,a);a.pop()}};f(0,[]);return COMB[n]=r}
 function best(cs){let b=null;for(const ix of combos(cs.length)){const h=ix.map(i=>cs[i]);const s=score5(h);if(!b||s>b.s)b={s,cards:h}}return b}
+/* ---- draw odds: chance your hand improves to a better category on the next card / by the river ---- */
+const CATN=['High card','Pair','Two pair','Three of a kind','Straight','Flush','Full house','Four of a kind','Straight flush'];
+const catOf=s=>Math.floor(s/15**5);
+let drawMemo={k:'',v:null};
+function drawOdds(){
+  const me=P[0];if(!me||me.hand.length<2||board.length<3||board.length>4)return null;
+  const key=me.hand.map(c=>c.id).join()+'|'+board.map(c=>c.id).join();
+  if(drawMemo.k===key)return drawMemo.v;
+  const seen=new Set([...me.hand,...board].map(c=>c.id)),un=DECK.filter(c=>!seen.has(c.id));
+  const cur=catOf(best([...me.hand,...board]).s);
+  const hit=new Array(9).fill(0),hitR=new Array(9).fill(0);
+  /* an improvement only counts if it is not just the board playing for everyone */
+  const add=(arr,extra)=>{const b=[...board,...extra],c=catOf(best([...me.hand,...b]).s);
+    if(c<=cur)return;if(b.length===5&&catOf(score5(b))>=c)return;for(let k=cur+1;k<=c;k++)arr[k]++};
+  for(const x of un)add(hit,[x]);
+  const nN=un.length;let nR=0;
+  if(board.length===3){for(let i=0;i<un.length;i++)for(let j=i+1;j<un.length;j++){add(hitR,[un[i],un[j]]);nR++}}
+  let pick=null;   /* the best hand you have a real chance (4%+) of making */
+  for(let k=8;k>cur;k--){const pr=board.length===3?hitR[k]/nR:hit[k]/nN;if(pr>=.04){pick={name:CATN[k],next:hit[k]/nN,river:pr,outs:hit[k]};break}}
+  drawMemo={k:key,v:pick};return pick;
+}
 function handName(s){
   const cat=Math.floor(s/15**5),t1=Math.floor(s/15**4)%15,t2=Math.floor(s/15**3)%15;
   if(cat===8)return t1===14?'Royal Flush':'Straight Flush';
@@ -1024,7 +1047,10 @@ function helpHTML(){
   <li><b>Check</b>: pass when there’s no bet to match.</li>
   <li><b>Call</b>: match the current bet.</li>
   <li><b>Bet / Raise</b>: put in more. Drag the slider or tap 1 BB, ½ Pot or Pot, then the white arrow to confirm. Slide all the way right to go all-in.</li></ul>
-  <h3>Pot odds hint</h3><p>Turn it on in Settings (the ⚙ button on the menu screen). When you face a bet it shows how often you need to win for calling to pay off: call 50 into a pot of 150 and you need to win 25% of the time. If you think your hand wins more often than that, calling is profitable over time.</p>
+  <h3>Odds hints</h3><p>Turn them on in Settings (the ⚙ button on the menu screen).</p><ul>
+  <li><b>Draw odds</b>: on the flop and turn, the chance your next cards make a better hand, e.g. <i>Flush: 19% on the turn · 35% by the river</i>. It counts every unseen card, so it is exact for your own cards.</li>
+  <li><b>Pot odds</b>: when you face a bet, how often you need to win for calling to pay off. Call 50 into a pot of 150 and you need to win 25% of the time.</li></ul>
+  <p>Compare the two: if your chance of making the hand is bigger than the share you need, calling pays off over time.</p>
   <h3>All-ins and side pots</h3><p>If you’re all-in you can only win what you put in from each opponent; extra bets between others go to a side pot. If the pot ties, it’s split.</p>`;
   else if(helpTab==='hands')body=`<h3>Hand rankings</h3><p>Strongest first. Faded cards don’t count towards the hand.</p><div class="hands">${HANDS.map(([a,b,c],k)=>`<div class="hrow"><div class="hhd"><span class="hn2">${k+1}</span><div><b>${a}</b><small>${b}</small></div></div><div class="hcs">${handCards(c)}</div></div>`).join('')}</div>
   <p>The winning five cards are outlined in green at showdown, and your current best hand shows under your chips.</p>`;
@@ -1049,7 +1075,7 @@ function renderMenu(){
   app.className='menuf';{const tt=document.getElementById('toast');if(tt)tt.classList.remove('show')}
   app.innerHTML=`<div class="menu ${mode==='tour'?'tmode':'smode'}${run&&mode==='tour'?' rmode':''}">
   <div class="mbar"><span></span><div class="mbl"><button class="ibtn" data-a="stats" aria-label="Statistics">${ICON_STATS}</button><button class="ibtn" data-a="drop" aria-label="Settings" aria-expanded="${dropOpen}">${ICON_GEAR}</button></div></div>
-  ${dropOpen?`<div class="drop"><button data-a="cab">Trophy cabinet</button><button data-a="deck">Card backs</button><button data-a="help" data-v="rules">How to play</button><button data-a="help" data-v="hands">Hand rankings</button><button data-a="help" data-v="ai">AI player types</button><button data-a="snd">Turn alert sound: ${sndOn?'On':'Off'}</button><button data-a="odds">Pot odds hint: ${oddsOn?'On':'Off'}</button></div>`:''}
+  ${dropOpen?`<div class="drop"><button data-a="cab">Trophy cabinet</button><button data-a="deck">Card backs</button><button data-a="help" data-v="rules">How to play</button><button data-a="help" data-v="hands">Hand rankings</button><button data-a="help" data-v="ai">AI player types</button><button data-a="snd">Turn alert sound: ${sndOn?'On':'Off'}</button><button data-a="odds">Odds hints: ${oddsOn?'On':'Off'}</button></div>`:''}
   <div class="logo" role="img" aria-label="BG27 Poker"><svg class="spade" viewBox="0 0 100 112" aria-hidden="true"><path d="M50 5C42 22 8 38 8 62c0 15 12 25 25 24 8-.6 13-5 15.5-9.5C47.5 89 43 97 34 104h32c-9-7-13.5-15-14.5-27.5C54 81 59 85.4 67 86c13 1 25-9 25-24C92 38 58 22 50 5z" fill="none" stroke="#e8403e" stroke-width="5.5" stroke-linejoin="miter"/></svg>
   <div class="wm"><span>BG</span><span class="r27">27</span></div><div class="pk">POKER</div></div>
   <div class="aces" aria-label="Pair of aces"><div class="card"><span class="r">A</span><span class="s">♠</span></div><div class="card red"><span class="r">A</span><span class="s">♥</span></div></div>
@@ -1282,8 +1308,14 @@ function controlsHTML(){
   let status='';
   if(mine)status=toCall>0?`Your turn · ${fmt(Math.min(toCall,me.chips))} to call`:'Your turn';
   /* pot odds hint: the share of the time you must win for a call to break even */
-  if(mine&&oddsOn&&toCall>0){const c=Math.min(toCall,me.chips),need=Math.round(c/(pot+c)*100);
-    status=`<span class="po">Call ${fmt(c)} to win ${fmt(pot)} · <b>need ${need}% to win</b></span>`}
+  let two=false;
+  if(mine&&oddsOn){const lines=[],d=inHand(me)?drawOdds():null,pc=v=>Math.round(v*100)+'%';
+    if(d)lines.push(board.length===3
+      ?`<span class="po dr">${d.name}: <b>${pc(d.next)}</b> on the turn · <b>${pc(d.river)}</b> by the river</span>`
+      :`<span class="po dr">${d.name}: <b>${pc(d.next)}</b> on the river · ${d.outs} out${d.outs===1?'':'s'}</span>`);
+    if(toCall>0){const c=Math.min(toCall,me.chips),need=Math.round(c/(pot+c)*100);
+      lines.push(`<span class="po">Call ${fmt(c)} to win ${fmt(pot)} · <b>need ${need}% to win</b></span>`)}
+    if(lines.length){status=lines.join('');two=lines.length>1}}
   else if(phase==='runout')status='All in — running it out…';
   else if(phase==='play'&&turn>0)status=(me.folded?'You folded · ':'')+P[turn].name+' is thinking…';
   let panel='';
@@ -1299,7 +1331,7 @@ function controlsHTML(){
   const dis=mine?'':' disabled';
   const facing=toCall>0&&inHand(me);
   const quick=canRaise?`${curBet>0?'Raise':'Bet'} ${fmt(minTo>=maxTo?maxTo:minTo)}`:(curBet>0?'Raise':'Bet');
-  return `${panel}${panel?'':`<div class="status${mine?' mine':''}">${status}</div>`}<div class="acts${facing?' four':''}">
+  return `${panel}${panel?'':`<div class="status${mine?' mine':''}${two?' two':''}">${status}</div>`}<div class="acts${facing?' four':''}">
     ${facing?`<button data-a="fold"${dis}>Fold</button>`:''}
     <button data-a="call"${dis}>${callTxt}</button>
     <button data-a="qraise"${canRaise?'':' disabled'}>${quick}</button>
