@@ -249,6 +249,8 @@ html[data-deck="classic"] .card.dsw::after,html:not([data-deck]) .card.dsw::afte
 .card.slot{background:transparent;border:2px solid var(--line);box-shadow:none}
 .card.slot::after{background:repeating-linear-gradient(-45deg,#1d1d21 0 4px,transparent 4px 18px)}
 .card.win{box-shadow:0 0 0 3px var(--go),0 0 22px rgba(126,232,166,.45)}
+.card.mk{box-shadow:0 0 0 3px var(--lime),0 0 18px rgba(184,242,92,.35)}
+.status .made{color:var(--lime);font-weight:600}.status .made small{color:#c9c9cf;font-weight:400;font-size:.92em}
 .card.new{animation:none}
 .card.fly{animation:cfly .34s cubic-bezier(.2,.75,.25,1) var(--dl,0s) both}
 @keyframes cfly{0%{transform:translate(var(--dx),var(--dy)) rotate(-14deg) scale(.55);opacity:0}20%{opacity:1}100%{transform:none;opacity:1}}
@@ -1145,6 +1147,7 @@ function helpHTML(){
   <h3>Opponent notes</h3><p>Tap any player’s face during a game to see what you’ve seen from them so far: how many hands they play, how often they raise, how often they fold to a bet and whether they’ve been caught bluffing. It also shows the last 5 starting hands they revealed at showdown. The notes start fresh each game.</p>
   <h3>Odds hints</h3><p>Turn them on in Settings (the ⚙ button on the menu screen).</p><ul>
   <li><b>Draw odds</b>: on the flop and turn, the best hand you could still make and the exact chance of it, e.g. <i>Flush: 19.1% on the turn · 35.0% by the river</i>. The numbers match the Hand probabilities sheet. It counts every unseen card, so it is exact for your own cards.</li>
+  <li><b>Made hands</b>: once you have a pair or better, the cards that make it are outlined in lime. From two pair up, the hand is also named above the buttons, e.g. <i>You have a full house · 9s full of Queens</i>.</li>
   <li><b>Win chance</b>: tap your own player box (or the odds line) to see your chance of winning on the flop, turn and river against the players still in, assuming random cards. Exact against one opponent; simulated against more.</li>
   <li><b>Hand types</b>: the second tab shows the exact chance your hand finishes as each type, on the turn and by the river.</li></ul>
   <h3>All-ins and side pots</h3><p>If you’re all-in you can only win what you put in from each opponent; extra bets between others go to a side pot. If the pot ties, it’s split.</p>`;
@@ -1364,7 +1367,7 @@ function showdown(){
 function cardHTML(c,cls=''){
   if(!c)return `<div class="card ${cls||'back'}"></div>`;
   const nw=seen.has(c.id)?'':' new';seen.add(c.id);
-  return `<div class="card${c.s==='h'||c.s==='d'?' red':''}${winSet.has(c.id)?' win':''}${nw}"><span class="r">${rn(c.r)}</span><span class="s">${SYM[c.s]}</span></div>`;
+  return `<div class="card${c.s==='h'||c.s==='d'?' red':''}${winSet.has(c.id)?' win':mySet.has(c.id)?' mk':''}${nw}"><span class="r">${rn(c.r)}</span><span class="s">${SYM[c.s]}</span></div>`;
 }
 /* showdown results: every player's best five cards, in reading order, hole cards marked */
 function orderFive(cards){
@@ -1425,7 +1428,8 @@ function controlsHTML(){
   if(mine)status=toCall>0?`Your turn · ${fmt(Math.min(toCall,me.chips))} to call`:'Your turn';
   /* draw odds hint (Settings): chance your hand improves */
   let two=false;
-  if(mine&&oddsOn){const lines=[],d=inHand(me)?drawOdds():null,pc=v=>v===0?'0%':(v*100).toFixed(1)+'%';
+  if(mine&&myMade&&myMade.cat>=2){status=`<span class="made">${myMade.board?'On the board: ':'You have '}${myMade.cat===6?'a full house <small>· '+myMade.detail+'</small>':myMade.cat===8&&myMade.detail==='Royal Flush'?'a Royal Flush':[4,5,8].includes(myMade.cat)?'a '+myMade.name.toLowerCase():myMade.detail}</span>`}
+  if(mine&&oddsOn){const lines=myMade&&myMade.cat>=2?[status]:[],d=inHand(me)?drawOdds():null,pc=v=>v===0?'0%':(v*100).toFixed(1)+'%';
     if(d)lines.push(board.length===3
       ?`<span class="po dr" data-a="hp">${d.name}: <b>${pc(d.next)}</b> on the turn · <b>${pc(d.river)}</b> by the river</span>`
       :`<span class="po dr" data-a="hp">${d.name}: <b>${pc(d.next)}</b> on the river · ${d.outs} out${d.outs===1?'':'s'}</span>`);
@@ -1457,8 +1461,21 @@ function stage(){
   return '';
 }
 let pulse=false,resHidden=false;
+/* your made hand while the hand is live: the five cards that make it get a lime outline */
+let mySet=new Set(),myMade=null;
+function calcMade(){
+  mySet=new Set();myMade=null;const me=P[0];
+  if(!me||!me.hand.length||!inHand(me)||board.length<3||!['play','runout'].includes(phase))return;
+  const b=best([...me.hand,...board]),cat=catOf(b.s);
+  if(cat<1)return;
+  const usesMine=b.cards.some(c=>me.hand.includes(c))&&!(board.length===5&&score5(board)>=b.s);
+  /* outline only the cards that make the combination: kickers stay plain for pairs, trips and quads */
+  const cnt={};b.cards.forEach(c=>cnt[c.r]=(cnt[c.r]||0)+1);
+  b.cards.filter(c=>[1,2,3,7].includes(cat)?cnt[c.r]>=2:true).forEach(c=>mySet.add(c.id));
+  myMade={cat,name:CATN[cat],detail:handName(b.s),board:!usesMine};
+}
 function render(t,alert){pulse=!!alert;
-  app.className='game';
+  app.className='game';calcMade();
   if(!(phase==='play'&&turn===0)){const tt=document.getElementById('toast');if(tt)tt.classList.remove('show')}
   const me=P[0];
   const myCards=me.hand.length?me.hand.map(c=>cardHTML(c)).join(''):cardHTML(null,'slot')+cardHTML(null,'slot');
