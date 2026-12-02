@@ -24,7 +24,7 @@ button:focus-visible{outline:2px solid var(--go);outline-offset:3px}
 #app{max-width:520px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 12px) 18px calc(env(safe-area-inset-bottom) + 14px)}
 .top{display:grid;grid-template-columns:44px auto minmax(0,1fr);align-items:center;gap:8px;font-size:13px;color:var(--mute)}
 .top b{color:#fff;font-size:17px;font-weight:700;white-space:nowrap}
-.top>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right;font-size:12.5px}
+.top>span{font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right;font-size:12.5px}
 .bk{width:44px;height:44px;margin-left:-10px;border:0;background:none;color:#fff;display:grid;place-items:center}
 .bk svg{width:26px;height:26px}
 .ov{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;animation:fade .2s ease-out}
@@ -816,7 +816,16 @@ const nextIdx=(i,f)=>{const n=P.length;for(let k=1;k<=n;k++){const j=(i+k)%n;if(
 const inHand=p=>!p.out&&!p.folded;
 const canAct=p=>inHand(p)&&!p.allIn;
 const potTotal=()=>P.reduce((a,p)=>a+p.total,0);
-const level=()=>1+Math.floor(Math.max(handNo-1,0)/(tour?CITIES[tour.city].every:HANDS_PER_LEVEL));
+/* single games: blinds double every 8 hands. Tournaments: blinds double every BLIND_MIN minutes of play at the table
+   (the clock only runs while you're at the table with the game on screen; it's saved with the run) */
+const BLIND_MIN=4,BLIND_MS=BLIND_MIN*60000;
+const level=()=>tour?1+Math.floor((tour.tPlay||0)/BLIND_MS):1+Math.floor(Math.max(handNo-1,0)/HANDS_PER_LEVEL);
+const clkTxt=()=>{const left=BLIND_MS-((tour.tPlay||0)%BLIND_MS);if(20*2**(level()-1)>bb)return 'up next hand';const t=Math.ceil(left/1000);return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
+let clkLast=Date.now();
+setInterval(()=>{const now=Date.now(),dt=Math.min(now-clkLast,5000);clkLast=now;
+  if(!tour||document.hidden||leaveOpen||!['play','runout'].includes(phase))return;
+  tour.tPlay=(tour.tPlay||0)+dt;
+  const el=document.getElementById('tclk');if(el)el.textContent=clkTxt()},1000);
 
 /* ---- hand evaluation ---- */
 function score5(c){
@@ -1015,6 +1024,7 @@ function startTournament(){
 function startTable(){
   clearTimeout(timer);
   const g=STG()[tour.table-1];
+  tour.tPlay=0;
   reroll(g.styles,tour.used,g.iqs);
   tour.used.push(...roster.slice(0,5).map(a=>a.name));
   seatPlayers(roster.slice(0,5),g.chips);
@@ -1096,7 +1106,7 @@ function helpHTML(){
   if(helpTab==='rules')body=`
   <h3>The goal</h3><p>Win chips from the AI players. Everyone starts with 1,000. You’re out when you hit zero; you win the game when you hold every chip.</p>
   <h3>How a hand works</h3><ol>
-  <li><b>Blinds.</b> The two players left of the dealer (D) post forced bets: the small and big blind. Blinds start at 10/20 and double every 8 hands.</li>
+  <li><b>Blinds.</b> The two players left of the dealer (D) post forced bets: the small and big blind. Blinds start at 10/20 and double every 8 hands in a single game. In tournaments they double every 4 minutes of play; the clock in the top bar shows when they next go up.</li>
   <li><b>Pre-flop.</b> Everyone gets two private cards, then a betting round.</li>
   <li><b>Flop.</b> Three shared cards go face up, then another betting round.</li>
   <li><b>Turn</b> and <b>River.</b> One more shared card each, with a betting round after each.</li>
@@ -1188,7 +1198,7 @@ function startHand(){
     return;
   }
   saveRun(false);
-  handNo++;bb=20*2**(level()-1);
+  const oldBB=bb;handNo++;bb=20*2**(level()-1);const blindsUp=tour&&handNo>1&&bb>oldBB;
   const live=p=>!p.out;
   dealer=nextIdx(dealer,live);
   const n=P.filter(live).length;
@@ -1201,8 +1211,12 @@ function startHand(){
   HS={vpip:false,pfr:false};aggIdx=-1;
   for(const q of P)if(!q.out){profOf(q).raw.h++;if(q.adapt&&handNo%5===1)q.gear=[-.15,0,.2][Math.floor(Math.random()*3)]}
   phase='play';turn=-1;dealAnim=true;render();
+  if(blindsUp){const el=document.getElementById('toast'),st=app.querySelector('.status')||app.querySelector('.board');
+    if(el&&st){const r=st.getBoundingClientRect();el.style.top=(r.top+window.scrollY+r.height/2-19)+'px';
+      el.textContent=`Blinds up: ${fmt(bb/2)}/${fmt(bb)}`;el.classList.add('show');
+      clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('show'),2600)}}
   /* one-time tip so people discover opponent notes */
-  try{if(!localStorage.getItem('bg27poker_tipnotes')){localStorage.setItem('bg27poker_tipnotes','1');
+  else try{if(!localStorage.getItem('bg27poker_tipnotes')){localStorage.setItem('bg27poker_tipnotes','1');
     const el=document.getElementById('toast'),st=app.querySelector('.status')||app.querySelector('.board');
     if(el&&st){const r=st.getBoundingClientRect();el.style.top=(r.top+window.scrollY+r.height/2-19)+'px';
       el.textContent='Tip: tap a player to see your notes';el.classList.add('show');
@@ -1416,7 +1430,7 @@ function render(t,alert){pulse=!!alert;
   const me=P[0];
   const myCards=me.hand.length?me.hand.map(c=>cardHTML(c)).join(''):cardHTML(null,'slot')+cardHTML(null,'slot');
   app.innerHTML=`
-  <div class="top"><button class="bk" data-a="ng" aria-label="Leave the table"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4M11 5l-7 7 7 7"/></svg></button><b>BG27 Poker</b><span>${tour?`${curCity().flag} ${stageName()} · ${fmt(bb/2)}/${fmt(bb)}`:`Hand ${handNo} · Blinds ${fmt(bb/2)}/${fmt(bb)}`}</span></div>
+  <div class="top"><button class="bk" data-a="ng" aria-label="Leave the table"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4M11 5l-7 7 7 7"/></svg></button><b>BG27 Poker</b><span>${tour?`${curCity().flag} ${tour.city===VEGAS?stageName()+' · ':''}${fmt(bb/2)}/${fmt(bb)} · ⏱ <span id="tclk">${clkTxt()}</span>`:`Hand ${handNo} · Blinds ${fmt(bb/2)}/${fmt(bb)}`}</span></div>
   <div class="opps${P.length>4?' many':''}" style="grid-template-columns:repeat(${P.length-1},minmax(0,1fr))">${P.slice(1).map((_,k)=>seatHTML(k+1,t)).join('')}</div>
   <div class="table"><div class="pot"><span class="stage">${stage()}</span><div class="pv"><small>Pot</small>${fmt(potTotal())}</div></div>
   <div class="board">${[0,1,2,3,4].map(k=>cardHTML(board[k])).join('')}</div></div>
