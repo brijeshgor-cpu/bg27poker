@@ -282,6 +282,8 @@ html[data-deck="classic"] .card.dsw::after,html:not([data-deck]) .card.dsw::afte
 .acts{display:grid;grid-template-columns:1fr 1.35fr 1fr;gap:8px}
 .acts button{min-height:64px;border-radius:999px;border:2px solid var(--line);background:#18181c;color:#fff;font-weight:600;font-size:17px;padding:0 8px}
 .acts .call{background:#fff;color:#000;border-color:#fff}
+.acts button.pqd{border-color:var(--go)!important;color:var(--go)!important;background:#12261a!important}
+.status .pq{color:var(--go)}.status .ph{color:#6d6d75;font-size:12.5px}.status .pn{display:block;font-size:12.5px;color:#a1a1a8}
 .acts .fold{color:#ff8a80}
 .acts .on{border-color:var(--go);color:var(--go)}
 .rz{display:flex;flex-direction:column;gap:14px}
@@ -1175,6 +1177,7 @@ function helpHTML(){
   <h3>Opponent notes</h3><p>Tap any player’s face during a game to see what you’ve seen from them so far: how many hands they play, how often they raise, how often they fold to a bet and whether they’ve been caught bluffing. It also shows the last 5 starting hands they revealed at showdown. The notes start fresh each game.</p>
   <h3>Odds hints</h3><p>Turn them on in Settings (the ⚙ button on the menu screen).</p><ul>
   <li><b>Draw odds</b>: on the flop and turn, the best hand you could still make and the exact chance of it, e.g. <i>Flush: 19.1% on the turn · 35.0% by the river</i>. The numbers match the Hand probabilities sheet. It counts every unseen card, so it is exact for your own cards.</li>
+  <li><b>Pre-select</b>: while an AI player is thinking, tap Fold (Check/Fold) or Call/Check to choose early; it ticks green and plays as soon as it’s your turn. Tap again to cancel. If the bet changes before your turn, a pre-selected call or check is cleared so you can decide again.</li>
   <li><b>Made hands</b>: from two pair up, your hand is named in small green text above the buttons, e.g. <i>You have a full house · 9s full of Queens</i>.</li>
   <li><b>Win chance</b>: tap your own player box (or the odds line) to see your chance of winning on the flop, turn and river against the players still in, assuming random cards. Exact against one opponent; simulated against more.</li>
   <li><b>Coach</b>: the third tab grades each decision you made this hand (or last hand) as Good, Close, Mistake or Bluff, by comparing your win chance with the price of calling, plus a session score and your main leak.</li>
@@ -1260,7 +1263,7 @@ function startHand(){
     showNextSheet();
     return;
   }
-  saveRun(false);hpSeat=0;
+  saveRun(false);hpSeat=0;pre=null;preNote='';
   const oldBB=bb;handNo++;bb=20*2**(level()-1);const blindsUp=tour&&handNo>1&&bb>oldBB;
   const live=p=>!p.out;
   dealer=nextIdx(dealer,live);
@@ -1324,13 +1327,20 @@ function proceed(from){
   if(alive.length===1)return winUncontested(alive[0]);
   if(P.filter(canAct).every(p=>p.acted&&p.bet===curBet))return endStreet();
   turn=nextIdx(from,p=>canAct(p)&&(!p.acted||p.bet<curBet));
-  if(P[turn].human){raiseTo=Math.min(curBet+minRaise,P[0].bet+P[0].chips);render(0,true);alertTurn();return}
+  if(P[turn].human){
+    raiseTo=Math.min(curBet+minRaise,P[0].bet+P[0].chips);
+    if(pre){const q=pre,tc=Math.max(0,curBet-P[0].bet);pre=null;
+      if(q.k==='fold'){preNote=tc>0?'Pre-selected: folded':'Pre-selected fold · checked instead (it was free)';render();timer=setTimeout(()=>act(0,tc>0?'fold':'check'),350);return}
+      if(tc===q.amt){preNote=tc>0?`Pre-selected: called ${fmt(Math.min(tc,P[0].chips))}`:'Pre-selected: checked';render();timer=setTimeout(()=>act(0,tc>0?'call':'check'),350);return}
+      preNote='The bet changed, so your pre-selection was cleared'}
+    render(0,true);alertTurn();return}
   const t=650+Math.random()*700;
   render(t);
   const who=turn,hn=handNo,tick=()=>{if(leaveOpen){timer=setTimeout(tick,300);return}if(phase!=='play'||turn!==who||handNo!==hn||P[who].human)return;aiAct(who)};
   timer=setTimeout(tick,t);
 }
 function endStreet(){
+  pre=null;preNote='';
   for(const p of P){p.bet=0;p.acted=false;if(canAct(p))p.act=''}
   curBet=0;minRaise=bb;raises=0;street++;turn=-1;aggIdx=-1;
   if(street===4)return showdown();
@@ -1460,6 +1470,8 @@ function controlsHTML(){
   const pot=potTotal();
   const cl=v=>Math.max(minTo,Math.min(maxTo,v));
   const callTxt=!mine?(toCall>0&&inHand(me)?'Call':'Check'):toCall<=0?'Check':toCall>=me.chips?'All-in '+fmt(me.chips):'Call '+fmt(toCall);
+  const preOK=phase==='play'&&turn>0&&canAct(me);
+  if(pre&&(!preOK||(pre.k==='call'&&pre.amt!==toCall))){if(preOK)preNote='The bet changed, so your pre-selection was cleared';pre=null}
   let status='';
   if(mine)status=toCall>0?`Your turn · ${fmt(Math.min(toCall,me.chips))} to call`:'Your turn';
   /* draw odds hint (Settings): chance your hand improves */
@@ -1471,7 +1483,8 @@ function controlsHTML(){
       :`<span class="po dr" data-a="hp">${d.name}: <b>${pc(d.next)}</b> on the river · ${d.outs} out${d.outs===1?'':'s'}</span>`);
     if(lines.length){status=lines.join('');two=lines.length>1}}
   else if(phase==='runout')status='All in — running it out…';
-  else if(phase==='play'&&turn>0)status=(me.folded?'You folded · ':'')+P[turn].name+' is thinking…';
+  else if(phase==='play'&&turn>0)status=(me.folded?'You folded · ':'')+P[turn].name+' is thinking…'+(pre?`&nbsp;·&nbsp;<span class="pq">${pre.k==='fold'?(toCall>0?'Fold':'Check/Fold'):(toCall>0?'Call':'Check')} pre-selected</span>`:preOK?' <span class="ph">· tap Fold or Call to pre-select</span>':'');
+  if(preNote&&!pre){status+=`<span class="pn">${preNote}</span>`;two=true}
   let panel='';
   if(canRaise&&raiseOpen){
     const pre=[['1 BB',minTo],['½ Pot',cl(curBet+Math.round((pot+toCall)/20)*10)],['Pot',cl(curBet+pot+toCall)],['All-in',maxTo]];
@@ -1482,12 +1495,13 @@ function controlsHTML(){
       <button class="rgo" data-a="rgo" aria-label="Confirm bet">${UP}</button></div>
       <div class="prow">${pre.map(([l,v])=>`<button data-a="rset" data-v="${v}">${l}</button>`).join('')}</div></div>`;
   }
-  const dis=mine?'':' disabled';
-  const facing=toCall>0&&inHand(me);
+  const dis=mine||preOK?'':' disabled';
+  const facing=(toCall>0||preOK)&&inHand(me);
+  const pq=k=>pre&&pre.k===k?' pqd':'';
   const quick=canRaise?`${curBet>0?'Raise':'Bet'} ${fmt(minTo>=maxTo?maxTo:minTo)}`:(curBet>0?'Raise':'Bet');
   return `${panel}${panel?'':`<div class="status${mine?' mine':''}${two?' two':''}">${status}</div>`}<div class="acts${facing?' four':''}">
-    ${facing?`<button data-a="fold"${dis}>Fold</button>`:''}
-    <button data-a="call"${dis}>${callTxt}</button>
+    ${facing?`<button class="fd${pq('fold')}" data-a="fold"${dis}>${pre&&pre.k==='fold'?'✓ ':''}${preOK&&toCall<=0?'Check/Fold':'Fold'}</button>`:''}
+    <button class="${pq('call')}" data-a="call"${dis}>${pre&&pre.k==='call'?'✓ ':''}${preOK?(toCall>0?'Call '+fmt(Math.min(toCall,me.chips)):'Check'):callTxt}</button>
     <button data-a="qraise"${canRaise?'':' disabled'}>${quick}</button>
     <button class="arw${raiseOpen&&canRaise?' on':''}" data-a="rtoggle" aria-label="${raiseOpen&&canRaise?'Close bet slider':'Choose bet amount'}"${canRaise?'':' disabled'}>${raiseOpen&&canRaise?'✕':UP}</button></div>`;
 }
@@ -1496,7 +1510,7 @@ function stage(){
   if(phase==='play'||phase==='runout')return ['Pre-flop','Flop','Turn','River'][Math.min(street,3)];
   return '';
 }
-let pulse=false,resHidden=false;
+let pulse=false,resHidden=false,pre=null,preNote='';
 /* your made hand while the hand is live: the five cards that make it get a lime outline */
 let mySet=new Set(),myMade=null;
 function calcMade(){
@@ -1601,9 +1615,13 @@ app.addEventListener('click',e=>{
   if(a==='resshow'){resHidden=false;return render()}
   if(a==='menu')return toMenu();
   if(a==='nexttable'&&phase==='tableWon'){tour.table++;return startTable()}
+  if((a==='fold'||a==='call')&&phase==='play'&&turn>0&&canAct(P[0])){
+    const tc=Math.max(0,curBet-P[0].bet);haptic();preNote='';
+    pre=pre&&pre.k===a?null:{k:a,amt:tc};return render()}
   if(turn!==0||phase!=='play')return;
+  preNote='';
   if(a==='fold')act(0,'fold');
-  else if(a==='call')act(0,curBet-P[0].bet>0?'call':'check');
+  else if(a==='call'){preNote='';act(0,curBet-P[0].bet>0?'call':'check')}
   else if(a==='rtoggle'){raiseOpen=!raiseOpen;document.getElementById('toast').classList.remove('show');render()}
   else if(a==='rset'){raiseTo=+b.dataset.v;haptic();render()}
   else if(a==='rgo'){haptic();act(0,'raise',raiseTo)}
