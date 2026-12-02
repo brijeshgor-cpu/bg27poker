@@ -1548,8 +1548,13 @@ function renderCab(){
    ${row('Biggest pot won',fmt(R.bigPot))}${row('Best hand',`<span class="bh">${R.bestHand?handName(R.bestHand):'–'}</span>`)}</div></section>
   <p class="empty">Trophies and records are kept on this device, even if you reset your statistics.</p></div>`;
 }
-if(loadRun())mode='tour';
-toMenu();
+/* always open on the menu (Single game). A saved tournament waits under the Tournament tab. */
+mode='single';toMenu();
+/* Safari can restore the page exactly as it was left (mid-hand); send it back to the menu instead */
+const backToMenu=()=>{sheetEl.innerHTML='';sheetKind='';leaveOpen=false;helpOpen=false;dropOpen=false;mode='single';toMenu()};
+window.addEventListener('pageshow',e=>{if(e.persisted)backToMenu()});
+let hiddenAt=0;
+document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Date.now();else if(hiddenAt&&Date.now()-hiddenAt>10*60*1000&&phase!=='menu')backToMenu()});
 }
 </script>
 </body>
