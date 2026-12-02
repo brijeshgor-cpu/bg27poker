@@ -295,6 +295,7 @@ html[data-deck="classic"] .card.dsw::after,html:not([data-deck]) .card.dsw::afte
 .ystyle .ys-h{display:flex;gap:12px;align-items:center;margin:0 0 8px}
 .ystyle .ys-h b{display:block;font-size:20px;font-weight:600;color:#fff}.ystyle .ys-h small{display:block;font-size:12.5px;color:#a1a1a8;margin-top:2px}
 .ystyle .ys-f:empty{display:none}
+.ystyle .ychart{display:block;width:100%;max-width:380px;margin:4px auto 10px;font-family:inherit}
 .ystyle .ys-d,.ystyle .ys-n{margin:0 0 8px;font-size:14.5px;color:#c9c9cf;line-height:1.45}
 .ystyle .ys-t{margin:0;font-size:14.5px;color:var(--go);line-height:1.45}.ystyle .ys-t b{color:#fff;font-weight:600}
 .smk{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 8px}.smk .pill{min-height:48px;font-size:16px}
@@ -2045,12 +2046,42 @@ function myStyleOf(s,ag){
   else st='Professor';
   return {st,v,f,ag};
 }
+/* style diamond: Tight/Loose from hands played (VPIP), Aggressive/Passive from the share of bets and raises.
+   The quadrant you sit in (TAG, LAG, ROCK, FISH) lights up with a line to it. */
+function styleChart(v,ag){
+  const cl=x=>Math.max(.08,Math.min(1,x));
+  const loose=cl((v-10)/40),tight=cl(1-(v-10)/40),aggr=cl(ag/65),pass=cl(1-ag/65);
+  const C=[170,152],R=96,pt=(dx,dy,k)=>[C[0]+dx*R*k,C[1]+dy*R*k];
+  const T=pt(0,-1,aggr),Rt=pt(1,0,loose),B=pt(0,1,pass),L=pt(-1,0,tight);
+  const col={a:'#ec4f9a',l:'#f2ad4e',p:'#5ec9f5',t:'#a85cf0'};
+  const tri=(A,Bp,c1,c2,id)=>`<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${A[0]}" y1="${A[1]}" x2="${Bp[0]}" y2="${Bp[1]}"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient>`;
+  const tp=(A,Bp,id)=>`<path d="M${C[0]} ${C[1]}L${A[0].toFixed(1)} ${A[1].toFixed(1)}L${Bp[0].toFixed(1)} ${Bp[1].toFixed(1)}Z" fill="url(#${id})"/>`;
+  const isT=v<28,isA=ag>=45,q=isA?(isT?'TAG':'LAG'):(isT?'ROCK':'FISH');
+  const BX={TAG:[10,10],LAG:[278,10],ROCK:[10,262],FISH:[278,262]};
+  const qp={TAG:[L,T],LAG:[T,Rt],ROCK:[B,L],FISH:[Rt,B]}[q],mid=[(qp[0][0]+qp[1][0])/2,(qp[0][1]+qp[1][1])/2];
+  const bx=BX[q],bc=[bx[0]+26,bx[1]+15];
+  const badge=k=>{const [x,y]=BX[k],on=k===q;return `<g><rect x="${x}" y="${y}" width="52" height="30" rx="11" fill="${on?'#97bd9e':'none'}" stroke="${on?'#97bd9e':'#2e2e34'}" stroke-width="1.5"/><text x="${x+26}" y="${y+20}" text-anchor="middle" font-size="13" fill="${on?'#0e1a10':'#8e8e96'}" font-weight="${on?700:500}">${k}</text></g>`};
+  const ring=k=>`<path d="M${C[0]} ${C[1]-R*k}L${C[0]+R*k} ${C[1]}L${C[0]} ${C[1]+R*k}L${C[0]-R*k} ${C[1]}Z" fill="none" stroke="#2a2a2f" stroke-width="1"${k<1?' stroke-dasharray="4 4"':''}/>`;
+  return `<svg class="ychart" viewBox="0 0 340 304" role="img" aria-label="Style map: ${q}">
+    <defs>${tri(T,Rt,col.a,col.l,'g1')}${tri(Rt,B,col.l,col.p,'g2')}${tri(B,L,col.p,col.t,'g3')}${tri(L,T,col.t,col.a,'g4')}</defs>
+    ${[.25,.5,.75,1].map(ring).join('')}
+    <path d="M${C[0]} ${C[1]-R}V${C[1]+R}M${C[0]-R} ${C[1]}H${C[0]+R}" stroke="#2a2a2f"/>
+    <g opacity=".92">${tp(T,Rt,'g1')}${tp(Rt,B,'g2')}${tp(B,L,'g3')}${tp(L,T,'g4')}</g>
+    <line x1="${mid[0].toFixed(1)}" y1="${mid[1].toFixed(1)}" x2="${bc[0]}" y2="${bc[1]}" stroke="#97bd9e" stroke-width="2"/>
+    ${['TAG','LAG','ROCK','FISH'].map(badge).join('')}
+    <text x="170" y="22" text-anchor="middle" font-size="16" font-weight="600" fill="${col.a}">Aggressive</text><text x="170" y="38" text-anchor="middle" font-size="11.5" fill="#8e8e96">More bets &amp; raises</text>
+    <text x="170" y="276" text-anchor="middle" font-size="16" font-weight="600" fill="${col.p}">Passive</text><text x="170" y="292" text-anchor="middle" font-size="11.5" fill="#8e8e96">More calls</text>
+    <text x="70" y="149" text-anchor="end" font-size="16" font-weight="600" fill="${col.t}">Tight</text><text x="70" y="165" text-anchor="end" font-size="11.5" fill="#8e8e96">Fewer hands</text>
+    <text x="270" y="149" font-size="16" font-weight="600" fill="${col.l}">Loose</text><text x="270" y="165" font-size="11.5" fill="#8e8e96">More hands</text>
+  </svg>`;
+}
 function styleHTML(s,ag){
   const r=myStyleOf(s,ag);
   if(!r)return s.hands?`<section class="sc ystyle"><h4>Your style</h4><p class="ys-n">Play ${20-s.hands} more hand${20-s.hands===1?'':'s'} to see which AI player type you play like.</p></section>`:'';
   const [tag,desc,tip]=MYSTYLE[r.st],ai=STYLES.find(x=>x.st===r.st);
   return `<section class="sc ystyle"><h4>Your style</h4>
     <div class="ys-h"><span class="ys-f">${ai?face(ai.av||''):''}</span><div><b>You play like a ${r.st}</b><small>${tag} · VPIP ${r.v}% · PFR ${r.f}% · Aggression ${r.ag}%</small></div></div>
+    ${styleChart(r.v,r.ag)}
     <p class="ys-d">${desc}</p><p class="ys-t"><b>Tip:</b> ${tip}</p></section>`;
 }
 function renderStats(){
@@ -2157,7 +2188,7 @@ function renderCab(){
 }
 /* ---- auto-update: BUILD changes on every deploy. When the phone comes back to the game, or returns to the
    menu, the page checks the live copy; if it is newer, it reloads on the menu (never mid-hand). ---- */
-const BUILD='b-20261202233235';
+const BUILD='b-20261202233617';
 let updReady=false,updLast=0;
 async function checkUpdate(){
   if(location.protocol==='file:'||!navigator.onLine)return;
