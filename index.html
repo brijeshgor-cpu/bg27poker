@@ -290,6 +290,7 @@ html[data-deck="classic"] .card.dsw::after,html:not([data-deck]) .card.dsw::afte
 .acts button{min-height:64px;border-radius:999px;border:2px solid var(--line);background:#18181c;color:#fff;font-weight:600;font-size:17px;padding:0 8px}
 .acts .call{background:#fff;color:#000;border-color:#fff}
 .pill.rbm{margin-top:8px;min-height:52px}
+.gmr .gmh{padding:12px 0 2px!important;border-bottom:0!important}.gmr .gmh span{font-size:12.5px!important;color:#8e8e96!important;text-transform:uppercase;letter-spacing:.04em}
 .lastp{margin:10px 0 0!important;font-size:15px!important;color:#c9c9cf!important}.lastp b{color:#fff}.lastp b.w{color:#f2c23e}.lastp span{color:#8e8e96;font-size:13px}
 .ystyle .ys-h{display:flex;gap:12px;align-items:center;margin:0 0 8px}
 .ystyle .ys-h b{display:block;font-size:20px;font-weight:600;color:#fff}.ystyle .ys-h small{display:block;font-size:12.5px;color:#a1a1a8;margin-top:2px}
@@ -1096,7 +1097,7 @@ let rebuys=0;
 function newGame(){
   clearTimeout(timer);tour=null;rebuys=0;
   seatPlayers(roster.slice(0,aiCount));
-  bucket().games++;saveStats();
+  bucket().games++;gmOf().p++;saveStats();
   startHand();
 }
 /* tournament: win every table of the city in a row; each table has 2–5 random AI players with random styles; fresh 1,000 stacks per table */
@@ -1286,7 +1287,7 @@ function startHand(){
     return;
   }
   if(P.filter(p=>!p.out).length<2){
-    if(!tour){bucket().gw++;saveStats();phase='champ';msg='You took every chip on the table';return render()}
+    if(!tour){bucket().gw++;gmOf().w++;saveStats();phase='champ';msg='You took every chip on the table';return render()}
     ST.tour.tables++;tour.run.tables++;tPlayed();CAB.rec.tables++;CAB.rec.tplayed++;saveCab();setTimeout(postBoard,50);
     if(tour.table>=STG().length){
       ST.tour.won++;cityStat().won++;saveStats();clearRun();cabWin();saveLast(1,P.length);
@@ -1982,6 +1983,9 @@ const blankAll=()=>({hu:blank(),mid:blank(),big:blank(),tour:{played:0,won:0,tab
 let ST=blankAll(),statTab='all',statQ='';
 try{const s=JSON.parse(localStorage.getItem('bg27poker_stats')||'null');if(s&&s.hu)ST=s}catch(e){}
 if(!ST.tour)ST.tour={played:0,won:0,tables:0};
+/* single games by exact table size (1–5 AI opponents); heads-up history carries over from the old totals */
+if(!ST.gm){ST.gm={1:{p:(ST.hu&&ST.hu.games)||0,w:(ST.hu&&ST.hu.gw)||0},2:{p:0,w:0},3:{p:0,w:0},4:{p:0,w:0},5:{p:0,w:0}}}
+const gmOf=()=>{const n=Math.min(5,Math.max(1,P.length-1));ST.gm=ST.gm||{};return ST.gm[n]=ST.gm[n]||{p:0,w:0}};
 function saveStats(){try{localStorage.setItem('bg27poker_stats',JSON.stringify(ST))}catch(e){}}
 const bucket=()=>{const n=P.length-1;return ST[n===1?'hu':n<=3?'mid':'big']};
 function statView(){
@@ -2014,7 +2018,7 @@ const Q={
   aggr:'Share of your actions that are bets or raises. Mouse is under 20%, Fox under 35%, Shark under 50%, Lion 50% and up.',
   hands:'Hands you were dealt into, and how many you won (including split pots).',
   games:'A game is won when you take every chip on the table.',
-  rec:'Your best moments so far.',
+  rec:'Your best moments so far, plus single games won by table size (a game is won when you take every chip at the table).',
   tour:'Ten city championships (London, Amsterdam, Barcelona, Goa, Prague, Paris, Monte Carlo, Macau, Manila and Athens) are each a single table: knock out all five AI players to win. London is open from the start; each city unlocks when you win the one before it. Win all ten to unlock Las Vegas, a three-table challenge: Qualifier, Semi-final and Grand Final in a row. Every table has random personalities and a random mix of difficulty. Below: championships won out of those played in each city. Tables cleared counts every table you’ve won in a tournament.'
 };
 function card(key,title,body){
@@ -2074,7 +2078,9 @@ function renderStats(){
   ${statTab==='all'?card('tour','Tournaments',`<div class="split"><div class="gb">${gBig(pc(ST.tour.won,ST.tour.played),1)}<div><b>${pc(ST.tour.won,ST.tour.played)}<i>%</i></b><span>Win rate</span></div></div>
     <div class="list mid"><div><span>Played</span><b>${fmt(ST.tour.played)}</b></div><div><span>Won 🏆</span><b>${fmt(ST.tour.won)}</b></div><div><span>Tables cleared</span><b>${fmt(ST.tour.tables)}</b></div></div></div>
     <div class="list ct">${CITIES.map((c,k)=>{const x=(ST.tour.cities||{})[c.id]||{played:0,won:0};return `<div><span>${c.flag} ${c.name}${isLocked(k)?' · locked':''}</span><b>${x.won?'👑 ':''}${fmt(x.won)} <i>of ${fmt(x.played)}</i></b></div>`}).join('')}</div>`):''}
-  ${card('rec','Records',`<div class="list"><div><span>Biggest pot won</span><b>${fmt(s.bigPot)}</b></div><div><span>Best hand</span><b class="sm">${s.bestHand?handName(s.bestHand):'–'}</b></div></div>`)}
+  ${card('rec','Records',`<div class="list"><div><span>Biggest pot won</span><b>${fmt(s.bigPot)}</b></div><div><span>Best hand</span><b class="sm">${s.bestHand?handName(s.bestHand):'–'}</b></div></div>
+    <div class="list ct gmr"><div class="gmh"><span>Single games won</span><span>won / played</span></div>${({all:[1,2,3,4,5],hu:[1],mid:[2,3],big:[4,5]}[statTab]||[1,2,3,4,5]).map(n=>{const g=(ST.gm||{})[n]||{p:0,w:0};
+      return `<div><span>${n===1?'Heads-up (1 AI)':(n+1)+' players ('+n+' AIs)'}</span><b>${g.w?'🏆 ':''}${fmt(g.w)} <i>of ${fmt(g.p)}</i></b></div>`}).join('')}</div>`)}
   </div>`;
 }
 const BACK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4M11 5l-7 7 7 7"/></svg>';
@@ -2151,7 +2157,7 @@ function renderCab(){
 }
 /* ---- auto-update: BUILD changes on every deploy. When the phone comes back to the game, or returns to the
    menu, the page checks the live copy; if it is newer, it reloads on the menu (never mid-hand). ---- */
-const BUILD='b-20261202232633';
+const BUILD='b-20261202233128';
 let updReady=false,updLast=0;
 async function checkUpdate(){
   if(location.protocol==='file:'||!navigator.onLine)return;
