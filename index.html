@@ -321,7 +321,7 @@ html[data-deck="classic"] .card.dsw::after,html:not([data-deck]) .card.dsw::afte
 .help p,.help li{color:#cfcfd4;font-size:16px;line-height:1.55}
 .help ol,.help ul{padding-left:20px;margin:6px 0}
 .tabs{display:flex;gap:8px;margin:6px 0 4px}
-.tabs button{flex:1;min-height:44px;border-radius:999px;border:1.5px solid var(--line);background:none;color:#ccc;font-size:15px}
+.tabs button{flex:1;min-height:44px;border-radius:999px;border:1.5px solid var(--line);background:none;color:#ccc;font-size:14px;padding:0 4px;white-space:nowrap}
 .tabs button.sel{background:#fff;color:#000;border-color:#fff}
 .hands{display:flex;flex-direction:column;gap:10px;margin:10px 0 6px}
 .hrow{background:#17171a;border:1.5px solid #26262b;border-radius:18px;padding:12px 12px 14px}
@@ -463,6 +463,19 @@ html[data-deck="classic"] .card.dsw::after,html:not([data-deck]) .card.dsw::afte
 .csum{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 12px}
 .csum>div{background:#18181c;border-radius:16px;padding:10px 12px;text-align:left}
 .csum small{display:block;font-size:12px;color:#8e8e96}.csum b{display:block;font-size:20px;font-weight:600;color:#fff}.csum b.sm{font-size:14.5px;margin-top:4px}
+.shcw{text-align:left;margin:4px 0 12px}
+.shsel{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;background:#18181c;border-radius:999px;padding:4px;margin:0 0 8px}
+.shsel button{min-height:34px!important;border-radius:999px;border:0;background:none;color:#a1a1a8;font-size:13.5px!important;margin:0!important;padding:0!important}
+.shsel button.sel{background:#3a3a40;color:#fff}
+.shgrid{display:grid;grid-template-columns:repeat(13,minmax(0,1fr));gap:2px}
+.shgrid .shcell{aspect-ratio:1;border-radius:3px;display:flex;align-items:center;justify-content:center;font-size:clamp(7.5px,2.3vw,10px);font-weight:600;letter-spacing:-.03em;line-height:1}
+.shcell.t1,.shleg .t1{background:#2f9e6e;color:#04241a}.shcell.t2,.shleg .t2{background:#a8d65c;color:#1d2e05}.shcell.t3,.shleg .t3{background:#e5a33a;color:#3a2302}.shcell.t0,.shleg .t0{background:#3a3a40;color:#8e8e96}
+.shgrid .shcell.off{opacity:.25}
+.shgrid .shcell.my{outline:2.5px solid #fff;outline-offset:-1px;opacity:1;position:relative;z-index:1}
+.shleg{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:8px;font-size:12px;color:#a1a1a8}
+.shleg span{display:flex;align-items:center;gap:5px}.shleg i{width:11px;height:11px;border-radius:3px;display:inline-block}
+.shinfo{margin:6px 0 0!important;font-size:13px!important;color:#c9c9cf!important;line-height:1.4!important;text-align:left}
+.shv{margin:0 0 8px!important;font-size:15px!important}.shv .ok{color:var(--go)}.shv .no{color:#ff8a80}
 .hptabs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;background:#18181c;border-radius:999px;padding:4px;margin:0 0 10px}
 .sheet .hptabs button{min-height:38px!important;border-radius:999px;background:none;color:#a1a1a8;font-size:15px!important;font-weight:500;margin:0!important}
 .sheet .hptabs button.sel{background:#3a3a40;color:#fff}
@@ -1169,6 +1182,9 @@ function helpHTML(){
   <h3>All-ins and side pots</h3><p>If you’re all-in you can only win what you put in from each opponent; extra bets between others go to a side pot. If the pot ties, it’s split.</p>`;
   else if(helpTab==='hands')body=`<h3>Hand rankings</h3><p>Strongest first. Faded cards don’t count towards the hand.</p><div class="hands">${HANDS.map(([a,b,c],k)=>`<div class="hrow"><div class="hhd"><span class="hn2">${k+1}</span><div><b>${a}</b><small>${b}</small></div></div><div class="hcs">${handCards(c)}</div></div>`).join('')}</div>
   <p>The winning five cards are outlined in green at showdown, and your current best hand shows under your chips.</p>`;
+  else if(helpTab==='start')body=`<h3>Starting-hand chart</h3><p>Which two-card hands are worth playing, by seat. Pairs run down the diagonal, suited hands (s) are above it and offsuit hands (o) below. Tap a seat to see its range.</p>${chartHTML(helpSeat,'a',null)}
+  <p>Your seat depends on where you sit relative to the dealer (D): <b>early</b> seats act first after the blinds, <b>late</b> seats are the dealer and the seat before it. With fewer players everyone moves later; heads-up both players use the late range. During a hand, tap your player box before the flop and the chart picks your seat and outlines your cards.</p>
+  <p>These are solid guidelines for tables of up to six, not strict rules: against a big raise, tighten up.</p>`;
   else body=`<h3>AI personalities</h3><p>Every opponent has a hidden personality (how they like to play) and a hidden intelligence level (how well they play it). Nobody is labelled: work out who’s who from how they play. Tap any opponent at the table to see the stats you’ve gathered on them.</p>
   ${STYLES.map(s=>`<div class="type"><span class="tag">${s.tag}</span><b>The ${s.st}</b><p>${s.d}</p><p class="beat">How to beat them: ${s.b}</p></div>`).join('')}
   <h3>Intelligence levels</h3><div class="iqt">${IQ_NAMES.map(k=>`<div><b>${k}</b><span>${IQ[k].d}</span></div>`).join('')}</div>
@@ -1176,7 +1192,7 @@ function helpHTML(){
   <h3>They learn how you play</h3><p>Opponents keep a profile of every player at the table: how many hands you play, how often you bet and raise, how often you fold to a bet, and how many bluffs you’ve been caught with. Smarter opponents use it. Bluff a lot and they call you down more; fold too often and they bet at you more. They also mix up their own play, so they’re never completely predictable.</p>
   <h3>Fair play</h3><p>AI players never see your cards, each other’s cards or the cards still to come. Higher difficulty only means better decisions; the deck is always shuffled fairly.</p>`;
   return `<div class="help" role="dialog" aria-label="Help"><div class="in"><header><h2>Help</h2><button class="mbtn" data-a="hclose" aria-label="Close help">✕</button></header>
-  <div class="tabs">${tab('rules','Rules')}${tab('hands','Hands')}${tab('ai','AI players')}</div>${body}</div></div>`;
+  <div class="tabs">${tab('rules','Rules')}${tab('hands','Hands')}${tab('start','Starting')}${tab('ai','AI players')}</div>${body}</div></div>`;
 }
 const ICON_CHIPS='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><ellipse cx="12" cy="6.5" rx="7.5" ry="2.8"/><path d="M4.5 6.5v2.2c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8V6.5M4.5 12.2c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8M4.5 15.7c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8"/></svg>';
 const ICON_TROPHY='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0V4zM7 6H4.5v1.5A3 3 0 0 0 7.3 10.5M17 6h2.5v1.5a3 3 0 0 1-2.8 3M12 14v3M8.5 20h7l-.8-3H9.3z"/></svg>';
@@ -1244,7 +1260,7 @@ function startHand(){
     showNextSheet();
     return;
   }
-  saveRun(false);
+  saveRun(false);hpSeat=0;
   const oldBB=bb;handNo++;bb=20*2**(level()-1);const blindsUp=tour&&handNo>1&&bb>oldBB;
   const live=p=>!p.out;
   dealer=nextIdx(dealer,live);
@@ -1561,6 +1577,7 @@ app.addEventListener('click',e=>{
     else if(a==='stats'){statQ='';renderStats();window.scrollTo(0,0)}
     else if(a==='lb'){renderBoard();window.scrollTo(0,0)}
     else if(a==='help'){helpOpen=true;helpTab=b.dataset.v;renderMenu()}
+    else if(a==='hseat'){helpSeat=+b.dataset.v;renderMenu()}
     else if(a==='htab'){helpTab=b.dataset.v;renderMenu();const h=app.querySelector('.help');if(h)h.scrollTop=0}
     else if(a==='hclose'){helpOpen=false;renderMenu()}
     else if(a==='cnt'){aiCount=+b.dataset.v;renderMenu()}
@@ -1578,7 +1595,7 @@ app.addEventListener('click',e=>{
     return;
   }
   if(a==='prof'&&P[+b.dataset.v])return showProfile(+b.dataset.v);
-  if(a==='hp'&&P[0])return showHandProbs();
+  if(a==='hp'&&P[0]){if(board.length<3&&hpTab==='win')hpTab='types';else if(board.length>=3&&!hpPicked)hpTab='win';return showHandProbs()}
   if(a==='next'){resHidden=false;return startHand()}
   if(a==='reshide'){resHidden=true;return render()}
   if(a==='resshow'){resHidden=false;return render()}
@@ -1749,6 +1766,40 @@ function coachHTML(){
   return `<div class="hpt cpt"><div class="chd"><span>${hn} · ${list[0].cards.map(c=>rn(c.r)+SYM[c.s]).join(' ')}</span></div>${rows}</div>
     <div class="csum"><div><small>Session score</small><b>${gs.length?Math.round(good/gs.length*100)+'%':'–'}</b><small>${fmt(gs.length)} decision${gs.length===1?'':'s'}${done.length<coachLog.length?' · checking…':''}</small></div><div><small>Main leak</small><b class="sm">${leak}</b></div></div>`;
 }
+/* ---- starting-hand chart: colour = earliest seat a hand is worth playing from ---- */
+const CR='AKQJT98765432',crv=c=>14-CR.indexOf(c);
+let helpSeat=1,hpSeat=0,hpPicked=false;
+function shTier(a,b,s){const hi=Math.max(a,b),lo=Math.min(a,b),gap=hi-lo;
+  if(a===b)return hi>=7?1:hi>=5?2:3;
+  if(s){if(hi===14)return lo>=10?1:lo>=9?2:3;
+    if(hi===13)return lo>=12?1:lo>=10?2:lo>=8?3:0;
+    if(hi===12||hi===11)return lo>=10?2:lo>=9?3:0;
+    return gap<=2&&lo>=5?3:0}
+  if(hi===14)return lo>=11?1:lo>=10?2:lo>=8?3:0;
+  if(hi===13)return lo>=12?1:lo>=11?2:lo>=10?3:0;
+  if(hi===12&&lo>=10)return 3;if(hi===11&&lo===10)return 3;return 0}
+const SEATN=['','Early','Middle','Late','Blinds'];
+const SEATD={1:'Early seat: about 8% of hands. Big pairs, big aces and KQ.',2:'Middle seat: about 15%. Adds medium pairs, suited broadways and AT.',3:'Late seat: about 30%. Adds small pairs, suited aces and suited connectors.',4:'Blinds: defend with the late range against a small raise; fold the rest.'};
+/* which seat group you are in this hand */
+function mySeat(){
+  const live=P.map((p,i)=>i).filter(i=>!P[i].out),n=live.length;if(n<=2)return 3;
+  if(0===sbIdx||0===bbIdx)return 4;
+  const order=[];let j=bbIdx;for(let k=0;k<n;k++){j=nextIdx(j,p=>!p.out);if(j===sbIdx)break;order.push(j)}
+  const m=order.length,k=order.indexOf(0),d=m-1-k;
+  if(d===0||(d===1&&m>=4))return 3;if(d===1)return 2;
+  return k<Math.ceil((m-2)/2)?1:2;
+}
+function chartHTML(sel,attr,mine){
+  const lim=sel===4?3:sel;let cells='';
+  for(let i=0;i<13;i++)for(let j=0;j<13;j++){const a=crv(CR[i]),b=crv(CR[j]),su=j>i,t=shTier(a,b,i!==j&&su);
+    const lab=i===j?CR[i]+CR[j]:su?CR[i]+CR[j]+'s':CR[j]+CR[i]+'o';
+    cells+=`<span class="shcell t${t}${t>0&&t<=lim?'':' off'}${mine===lab?' my':''}">${lab}</span>`}
+  const btn=k=>`<button class="${sel===k?'sel':''}" data-${attr}="${attr==='a'?'hseat':'hpseat'}" data-v="${k}">${SEATN[k]}</button>`;
+  return `<div class="shcw"><div class="shsel">${[1,2,3,4].map(btn).join('')}</div><div class="shgrid">${cells}</div>
+    <div class="shleg"><span><i class="t1"></i>Any seat</span><span><i class="t2"></i>Middle +</span><span><i class="t3"></i>Late / blinds</span><span><i class="t0"></i>Fold</span></div>
+    <p class="shinfo">${SEATD[sel]}</p></div>`;
+}
+function myChartKey(){const [x,y]=P[0].hand,hi=x.r>=y.r?x:y,lo=hi===x?y:x,c=r=>CR[14-r];return x.r===y.r?c(x.r)+c(x.r):c(hi.r)+c(lo.r)+(x.s===y.s?'s':'o')}
 function showHandProbs(){
   const me=P[0];
   if(!me.hand.length||me.out)return;
@@ -1769,11 +1820,12 @@ function showHandProbs(){
     note=`<p class="hpn">Exact chance of each final hand over every possible ${board.length===3?'turn and river ('+fmt(r.nR)+')':'river card'}. Each column adds to 100%; board-made hands count.</p>`;
   }else if(board.length===5){
     body=`<p>Your final hand is <b>${handName(best([...me.hand,...board]).s)}</b>. All five board cards are out.</p>`;
-  }else body=`<p>Your starting hand is <b>${label(me)}</b>. Probabilities appear once the flop is dealt.</p>`;
+  }else{const seat=hpSeat||mySeat(),key=myChartKey(),t=shTier(crv(key[0]),crv(key[1]),key[2]==='s'),ms=mySeat();
+    body=`<p class="shv">${label(me)} from a ${SEATN[ms].toLowerCase()} seat: <b class="${t>0&&t<=(ms===4?3:ms)?'ok':'no'}">${t>0&&t<=(ms===4?3:ms)?'worth playing':'usually a fold'}</b></p>${chartHTML(seat,'s',key)}`}
   }
   const tab=(k,l)=>`<button class="${hpTab===k?'sel':''}" data-s="hptab" data-v="${k}">${l}</button>`;
   const old=sheetKind==='hprob'&&sheetEl.querySelector('.sheet.hps');
-  const inner=`<h2>Your ${me.hand.map(c=>`<span class="${c.s==='h'||c.s==='d'?'rd':''}">${rn(c.r)}${SYM[c.s]}</span>`).join(' ')}</h2>${me.folded?'<p>You folded this hand; this is what it would have done.</p>':''}<div class="hptabs">${tab('win','Win chance')}${tab('types','Hand types')}${tab('coach','Coach')}</div>${body}<button class="st" data-s="stay">Close</button>${note}`;
+  const inner=`<h2>Your ${me.hand.map(c=>`<span class="${c.s==='h'||c.s==='d'?'rd':''}">${rn(c.r)}${SYM[c.s]}</span>`).join(' ')}</h2>${me.folded?'<p>You folded this hand; this is what it would have done.</p>':''}<div class="hptabs">${tab('win','Win chance')}${tab('types',board.length<3?'Start chart':'Hand types')}${tab('coach','Coach')}</div>${body}<button class="st" data-s="stay">Close</button>${note}`;
   if(old){old.innerHTML='<div class="grab"></div>'+inner;return}   /* update in place: no slide-up replay */
   sheetRaw('hprob',inner);
   const sh=sheetEl.querySelector('.sheet');if(sh)sh.classList.add('hps');
@@ -1807,7 +1859,8 @@ function showLeave(){
 function hideLeave(){leaveOpen=false;sheetEl.innerHTML=''}
 sheetEl.addEventListener('click',e=>{
   const t=e.target.closest('[data-s]');if(!t)return;
-  if(t.dataset.s==='hptab'){hpTab=t.dataset.v;return showHandProbs()}
+  if(t.dataset.s==='hptab'){hpTab=t.dataset.v;hpPicked=board.length>=3;return showHandProbs()}
+  if(t.dataset.s==='hpseat'){hpSeat=+t.dataset.v;return showHandProbs()}
   if(t.dataset.s==='cab'){hideLeave();return renderCab()}
   if(t.dataset.s==='deck'){backId=t.dataset.v;try{localStorage.setItem('bg27poker_deck',backId)}catch(e){}applyDeck();haptic();showDeckPicker();if(phase==='menu')renderMenu();return}
   if(t.dataset.s==='abandon'){hideLeave();clearRun();return renderMenu()}
