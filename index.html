@@ -856,8 +856,8 @@ function showDeckPicker(){
     <button class="st" data-s="stay">Done</button>`);
 }
 /* ---- your-turn alert: chime + vibration + banner + glowing buttons ---- */
-let AC=null,sndOn=true;
-try{sndOn=localStorage.getItem('bg27poker_snd')!=='0'}catch(e){}
+let AC=null,sndOn=false;   /* turn beep: off unless switched on in Settings */
+try{sndOn=localStorage.getItem('bg27poker_snd')==='1'}catch(e){}
 let slowAI=false;try{slowAI=localStorage.getItem('bg27poker_aispeed')==='relaxed'}catch(e){}
 let oddsOn=true;try{oddsOn=localStorage.getItem('bg27poker_odds')!=='0'}catch(e){}
 function unlockAudio(){
@@ -1235,7 +1235,7 @@ function renderMenu(){
   app.className='menuf';{const tt=document.getElementById('toast');if(tt)tt.classList.remove('show')}
   app.innerHTML=`<div class="menu ${mode==='tour'?'tmode':'smode'}${run&&mode==='tour'?' rmode':''}">
   <div class="mbar"><span></span><div class="mbl"><button class="ibtn" data-a="lb" aria-label="Leaderboard">${ICON_LB}</button><button class="ibtn" data-a="stats" aria-label="Statistics">${ICON_STATS}</button><button class="ibtn" data-a="drop" aria-label="Settings" aria-expanded="${dropOpen}">${ICON_GEAR}</button></div></div>
-  ${dropOpen?`<div class="drop"><button data-a="help" data-v="rules">How to play</button><button data-a="help" data-v="hands">Hand rankings</button><button data-a="help" data-v="ai">AI player types</button><button data-a="cab">Trophy cabinet</button><button data-a="deck">Card backs</button><button data-a="odds">Odds hints: ${oddsOn?'On':'Off'}</button><button data-a="aispeed">AI speed: ${slowAI?'Relaxed':'Normal'}</button></div>`:''}
+  ${dropOpen?`<div class="drop"><button data-a="help" data-v="rules">How to play</button><button data-a="help" data-v="hands">Hand rankings</button><button data-a="help" data-v="ai">AI player types</button><button data-a="cab">Trophy cabinet</button><button data-a="deck">Card backs</button><button data-a="odds">Odds hints: ${oddsOn?'On':'Off'}</button><button data-a="snd">Turn beep: ${sndOn?'On':'Off'}</button><button data-a="aispeed">AI speed: ${slowAI?'Relaxed':'Normal'}</button></div>`:''}
   <div class="logo" role="img" aria-label="BG27 Poker"><svg class="spade" viewBox="0 0 100 112" aria-hidden="true"><path d="M50 5C42 22 8 38 8 62c0 15 12 25 25 24 8-.6 13-5 15.5-9.5C47.5 89 43 97 34 104h32c-9-7-13.5-15-14.5-27.5C54 81 59 85.4 67 86c13 1 25-9 25-24C92 38 58 22 50 5z" fill="none" stroke="#e8403e" stroke-width="5.5" stroke-linejoin="miter"/></svg>
   <div class="wm"><span>BG</span><span class="r27">27</span></div><div class="pk">POKER</div></div>
   <div class="aces" aria-label="Pair of aces"><div class="card"><span class="r">A</span><span class="s">♠</span></div><div class="card red"><span class="r">A</span><span class="s">♥</span></div></div>
@@ -2132,7 +2132,7 @@ function renderCab(){
 }
 /* ---- auto-update: BUILD changes on every deploy. When the phone comes back to the game, or returns to the
    menu, the page checks the live copy; if it is newer, it reloads on the menu (never mid-hand). ---- */
-const BUILD='b-20261202190931';
+const BUILD='b-20261202191911';
 let updReady=false,updLast=0;
 async function checkUpdate(){
   if(location.protocol==='file:'||!navigator.onLine)return;
