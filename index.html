@@ -248,7 +248,9 @@ html[data-deck="classic"] .card.dsw::after,html:not([data-deck]) .card.dsw::afte
 .card.back::after,.card.slot::after{content:"";position:absolute;inset:9%;border-radius:10px;background:repeating-linear-gradient(-45deg,#111 0 3px,transparent 3px 13px)}
 .card.slot{background:transparent;border:2px solid var(--line);box-shadow:none}
 .card.slot::after{background:repeating-linear-gradient(-45deg,#1d1d21 0 4px,transparent 4px 18px)}
-.card.win{box-shadow:0 0 0 3px var(--go),0 0 22px rgba(126,232,166,.45)}
+.card.lose{filter:brightness(.42) saturate(.5)}
+.sdp{display:flex;justify-content:flex-start;margin-top:10px;min-height:34px}
+.sdp span{background:#f4f4f6;color:#0e0e11;border-radius:999px;padding:5px 14px;font-size:15px;font-weight:600}
 .card.mk{box-shadow:0 0 0 3px var(--lime),0 0 18px rgba(184,242,92,.35)}
 .status .made{color:var(--go);font-weight:500;font-size:13.5px}.status .made small{font-size:1em}
 .card.new{animation:none}
@@ -1210,7 +1212,7 @@ function helpHTML(){
   <li><b>Hand types</b>: the second tab shows the exact chance your hand finishes as each type, on the turn and by the river.</li></ul>
   <h3>All-ins and side pots</h3><p>If you’re all-in you can only win what you put in from each opponent; extra bets between others go to a side pot. If the pot ties, it’s split.</p>`;
   else if(helpTab==='hands')body=`<h3>Hand rankings</h3><p>Strongest first. Faded cards don’t count towards the hand.</p><div class="hands">${HANDS.map(([a,b,c],k)=>`<div class="hrow"><div class="hhd"><span class="hn2">${k+1}</span><div><b>${a}</b><small>${b}</small></div></div><div class="hcs">${handCards(c)}</div></div>`).join('')}</div>
-  <p>The winning five cards are outlined in green at showdown, and your current best hand shows under your chips.</p>`;
+  <p>At showdown the winning five cards stay bright and every other card dims, with the winning hand named under the board. Your current best hand shows under your chips.</p>`;
   else if(helpTab==='start')body=`<h3>Starting-hand chart</h3><p>Which two-card hands are worth playing, by seat. Pairs run down the diagonal, suited hands (s) are above it and offsuit hands (o) below. Tap a seat to see its range.</p>${chartHTML(helpSeat,'a',null)}
   <p>Your seat depends on where you sit relative to the dealer (D): <b>early</b> seats act first after the blinds, <b>late</b> seats are the dealer and the seat before it. With fewer players everyone moves later; heads-up both players use the late range. During a hand, tap your player box before the flop and the chart picks your seat and outlines your cards.</p>
   <p>These are solid guidelines for tables of up to six, not strict rules: against a big raise, tighten up.</p>`;
@@ -1449,7 +1451,7 @@ function winUncontested(w){
 }
 function showdown(){
   turn=-1;phase='done';
-  resHidden=!!(P[0]&&P[0].folded);   /* you folded: skip the showdown breakdown (it can still be opened) */
+  resHidden=true;   /* the table shows the result: winning cards stay bright, everything else dims */
   const live=P.filter(inHand);
   for(const p of live){p.show=true;p.best=best(p.hand.concat(board));
     if(p.la){const c=profOf(p).raw,cat=Math.floor(p.best.s/15**5),t1=Math.floor(p.best.s/15**4)%15;
@@ -1477,7 +1479,7 @@ function showdown(){
     c.shown.unshift({h:p.hand.map(x=>({r:x.r,s:x.s})),hn:handName(p.best.s),won:p.won>0});c.shown.length=Math.min(c.shown.length,5)}
   const ws=P.filter(p=>p.won>0).sort((a,b)=>b.best.s-a.best.s);
   const lead=ws[0];
-  lead.best.cards.forEach(c=>winSet.add(c.id));
+  ws.forEach(w=>w.best.cards.forEach(c=>winSet.add(c.id)));   /* every winner's five (split pots light up all of them) */
   const nm=w=>w.human?'You':w.name,total=ws.reduce((a,w)=>a+w.won,0);
   if(ws.length===1)msg=`${nm(lead)} ${lead.human?'win':'wins'} ${fmt(total)} with ${handName(lead.best.s)}`;
   else if(ws.every(w=>w.best.s===lead.best.s))msg=`Split pot: ${ws.map(nm).join(' & ')} share ${fmt(total)} with ${handName(lead.best.s)}`;
@@ -1486,10 +1488,12 @@ function showdown(){
 }
 
 /* ---- view ---- */
+/* winning hand name for the pill under the board */
+function sdName(){const w=P.filter(p=>p.won>0&&p.best).sort((a,b)=>b.best.s-a.best.s)[0];return w?handName(w.best.s):''}
 function cardHTML(c,cls=''){
   if(!c)return `<div class="card ${cls||'back'}"></div>`;
   const nw=seen.has(c.id)?'':' new';seen.add(c.id);
-  return `<div class="card${c.s==='h'||c.s==='d'?' red':''}${winSet.has(c.id)?' win':''}${nw}"><span class="r">${rn(c.r)}</span><span class="s">${SYM[c.s]}</span></div>`;
+  return `<div class="card${c.s==='h'||c.s==='d'?' red':''}${winSet.size&&phase==='done'?(winSet.has(c.id)?' win':' lose'):''}${nw}"><span class="r">${rn(c.r)}</span><span class="s">${SYM[c.s]}</span></div>`;
 }
 /* showdown results: every player's best five cards, in reading order, hole cards marked */
 function orderFive(cards){
@@ -1539,7 +1543,7 @@ function controlsHTML(){
     return `<div class="msg">${msg}</div><div class="smk"><button class="pill" data-a="showc">Show cards</button><button class="pill" data-a="muck">Muck</button></div><button class="pill btn" data-a="next">Deal next hand</button>`;
   }
   if(phase==='done'){
-    if(!P.some(p=>p.best)||resHidden)return `<div class="msg">${msg}</div>${P.some(p=>p.best)?'<button class="rshow" data-a="resshow">Show results</button>':''}<button class="pill btn" data-a="next">Deal next hand</button>`;
+    if(!P.some(p=>p.best)||resHidden)return `${P.some(p=>p.best)?'':`<div class="msg">${msg}</div>`}<button class="pill btn" data-a="next">Deal next hand</button>`;
     return `<div class="resov"><div class="resh"><div class="msg">${msg}</div><button class="rx" data-a="reshide" aria-label="Hide results">✕</button></div>${resultsHTML()}</div><button class="pill btn" data-a="next">Deal next hand</button>`;
   }
   if(phase==='bust'&&!tour)return `<div class="msg">${msg}</div><button class="pill btn" data-a="rebuy">Rebuy ${fmt(START)} chips</button><button class="pill rbm" data-a="menu">Back to menu</button>`;
@@ -1615,7 +1619,7 @@ function render(t,alert){pulse=!!alert;
   <div class="top"><button class="bk" data-a="ng" aria-label="Leave the table"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4M11 5l-7 7 7 7"/></svg></button><b>BG27 Poker</b><span>${tour?`${curCity().flag} ${tour.city===VEGAS?stageName()+' · ':''}${fmt(bb/2)}/${fmt(bb)} · ${handsLeft()<=3?`<em class="bw">${handsLeft()===1?'up next hand':'up in '+handsLeft()}</em>`:`up in ${handsLeft()} hands`}`:`Hand ${handNo} · Blinds ${fmt(bb/2)}/${fmt(bb)}${rebuys?' · Rebuys '+rebuys:''}`}</span></div>
   <div class="opps${P.length>4?' many':''}" style="grid-template-columns:repeat(${P.length-1},minmax(0,1fr))">${P.slice(1).map((_,k)=>seatHTML(k+1,t)).join('')}</div>
   <div class="table"><div class="pot"><span class="stage">${stage()}</span><div class="pv"><small>Pot</small>${fmt(potTotal())}</div></div>
-  <div class="board">${[0,1,2,3,4].map(k=>cardHTML(board[k])).join('')}</div></div>
+  <div class="board">${[0,1,2,3,4].map(k=>cardHTML(board[k])).join('')}</div>${phase==='done'&&winSet.size?`<div class="sdp"><span>${sdName()}</span></div>`:''}</div>
   <div class="ctl">${controlsHTML()}</div>
   <div class="me"><div class="hole" style="${me.folded?'opacity:.35':''}">${myCards}</div>
   <div class="box${turn===0&&phase==='play'?' on':''}${me.won?' win':''}" data-a="hp" role="button" tabindex="0" aria-label="Your hand probabilities">
@@ -2147,7 +2151,7 @@ function renderCab(){
 }
 /* ---- auto-update: BUILD changes on every deploy. When the phone comes back to the game, or returns to the
    menu, the page checks the live copy; if it is newer, it reloads on the menu (never mid-hand). ---- */
-const BUILD='b-20261202231555';
+const BUILD='b-20261202232633';
 let updReady=false,updLast=0;
 async function checkUpdate(){
   if(location.protocol==='file:'||!navigator.onLine)return;
