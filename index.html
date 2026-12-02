@@ -2079,8 +2079,8 @@ function renderStats(){
     <div class="list mid"><div><span>Played</span><b>${fmt(ST.tour.played)}</b></div><div><span>Won 🏆</span><b>${fmt(ST.tour.won)}</b></div><div><span>Tables cleared</span><b>${fmt(ST.tour.tables)}</b></div></div></div>
     <div class="list ct">${CITIES.map((c,k)=>{const x=(ST.tour.cities||{})[c.id]||{played:0,won:0};return `<div><span>${c.flag} ${c.name}${isLocked(k)?' · locked':''}</span><b>${x.won?'👑 ':''}${fmt(x.won)} <i>of ${fmt(x.played)}</i></b></div>`}).join('')}</div>`):''}
   ${card('rec','Records',`<div class="list"><div><span>Biggest pot won</span><b>${fmt(s.bigPot)}</b></div><div><span>Best hand</span><b class="sm">${s.bestHand?handName(s.bestHand):'–'}</b></div></div>
-    <div class="list ct gmr"><div class="gmh"><span>Single games won</span><span>won / played</span></div>${({all:[1,2,3,4,5],hu:[1],mid:[2,3],big:[4,5]}[statTab]||[1,2,3,4,5]).map(n=>{const g=(ST.gm||{})[n]||{p:0,w:0};
-      return `<div><span>${n===1?'Heads-up (1 AI)':(n+1)+' players ('+n+' AIs)'}</span><b>${g.w?'🏆 ':''}${fmt(g.w)} <i>of ${fmt(g.p)}</i></b></div>`}).join('')}</div>`)}
+    <div class="list ct gmr"><div class="gmh"><span>Single games won</span><span></span></div>${({all:[1,2,3,4,5],hu:[1],mid:[2,3],big:[4,5]}[statTab]||[1,2,3,4,5]).map(n=>{const g=(ST.gm||{})[n]||{p:0,w:0};
+      return `<div><span>${n===1?'Heads-up (1 AI)':(n+1)+' players ('+n+' AIs)'}</span><b>${g.w?'🏆 ':''}${fmt(g.w)}</b></div>`}).join('')}</div>`)}
   </div>`;
 }
 const BACK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4M11 5l-7 7 7 7"/></svg>';
@@ -2157,7 +2157,7 @@ function renderCab(){
 }
 /* ---- auto-update: BUILD changes on every deploy. When the phone comes back to the game, or returns to the
    menu, the page checks the live copy; if it is newer, it reloads on the menu (never mid-hand). ---- */
-const BUILD='b-20261202233128';
+const BUILD='b-20261202233235';
 let updReady=false,updLast=0;
 async function checkUpdate(){
   if(location.protocol==='file:'||!navigator.onLine)return;
