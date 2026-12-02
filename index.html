@@ -80,6 +80,20 @@ button:focus-visible{outline:2px solid var(--go);outline-offset:3px}
 .list.ct b{font-size:17px}.list.ct i{font-size:.8em;color:#8e8e96}
 .pill:disabled{opacity:.5}
 .mbl{display:flex;gap:8px}
+.lbh{text-align:center;margin:2px 0 0}.lbh p{margin:2px 0 0;color:var(--mute);font-size:14px}
+.lbt{width:100%;border-collapse:collapse;font-size:15px}
+.lbt th{font-size:12px;font-weight:600;color:var(--mute);text-transform:uppercase;letter-spacing:.04em;text-align:left;padding:0 6px 8px}
+.lbt td{padding:11px 6px;border-top:1.5px solid #2a2a2f;vertical-align:middle}
+.lbt .rk{width:38px;text-align:center;font-weight:700;color:#a1a1a8;font-variant-numeric:tabular-nums}
+.lbt .rk span{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%}
+.lbt .r1 span{background:#f2c23e;color:#1a1400}.lbt .r2 span{background:#c9ccd4;color:#15161a}.lbt .r3 span{background:#d4893a;color:#1d1006}
+.lbt .nm2{font-weight:600;color:#fff;overflow-wrap:anywhere}.lbt .nm2 small{display:block;font-weight:400;font-size:12.5px;color:#8e8e96}
+.lbt .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.lbt th.n{text-align:right}
+.lbt .n b{font-size:18px;font-weight:600}
+.lbt tr.mine td{background:rgba(232,64,62,.12)}.lbt tr.mine td:first-child{border-radius:12px 0 0 12px}.lbt tr.mine td:last-child{border-radius:0 12px 12px 0}
+.lbmsg{color:var(--mute);text-align:center;font-size:15px;padding:18px 0}
+.lbnote{color:#8e8e96;font-size:13px;line-height:1.45;margin:0}
 .ibtn{width:clamp(44px,6.4dvh,54px);height:clamp(44px,6.4dvh,54px);border-radius:50%;border:2px solid #2c2c31;background:#141417;color:#ececf0;display:grid;place-items:center;padding:0}
 .ibtn svg{width:46%;height:46%}
 .ibtn:active{background:#222226}
@@ -1054,6 +1068,7 @@ function cabWin(){
 const stageName=()=>STG()[tour.table-1].name;
 const cityStat=()=>{const c=curCity().id;ST.tour.cities=ST.tour.cities||{};return ST.tour.cities[c]=ST.tour.cities[c]||{played:0,won:0}};
 function toMenu(){clearTimeout(timer);tour=null;phase='menu';turn=-1;reroll();renderMenu()}
+const ICON_LB='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21V11H3.5v10zM15.5 21V6h-7v15zM20.5 21v-7H16v7zM2.5 21h19"/><path d="M12 2.2l.8 1.5 1.6.2-1.2 1.1.3 1.6-1.5-.8-1.5.8.3-1.6-1.2-1.1 1.6-.2z" fill="currentColor" stroke="none"/></svg>';
 const ICON_STATS='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="3.5" y="13" width="3.2" height="7.5" rx="1.6"/><rect x="8.4" y="10" width="3.2" height="10.5" rx="1.6"/><rect x="13.3" y="5" width="3.2" height="15.5" rx="1.6"/><rect x="18.2" y="8.5" width="3.2" height="12" rx="1.6"/></svg>';
 const ICON_GEAR='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M13.9 2.5l.5 2.3a7.6 7.6 0 0 1 1.9 1.1l2.2-.8 1.9 3.3-1.7 1.6a7.7 7.7 0 0 1 0 2.2l1.7 1.6-1.9 3.3-2.2-.8a7.6 7.6 0 0 1-1.9 1.1l-.5 2.3h-3.8l-.5-2.3a7.6 7.6 0 0 1-1.9-1.1l-2.2.8-1.9-3.3 1.7-1.6a7.7 7.7 0 0 1 0-2.2L3.6 8.4l1.9-3.3 2.2.8a7.6 7.6 0 0 1 1.9-1.1l.5-2.3h3.8zM12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8z"/></svg>';
 const DOTS='<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>';
@@ -1116,7 +1131,7 @@ function renderMenu(){
     <button class="pill btn" data-a="resume">Resume tournament</button><button class="ab" data-a="abandon">Abandon tournament</button></div>`:'';
   app.className='menuf';{const tt=document.getElementById('toast');if(tt)tt.classList.remove('show')}
   app.innerHTML=`<div class="menu ${mode==='tour'?'tmode':'smode'}${run&&mode==='tour'?' rmode':''}">
-  <div class="mbar"><span></span><div class="mbl"><button class="ibtn" data-a="stats" aria-label="Statistics">${ICON_STATS}</button><button class="ibtn" data-a="drop" aria-label="Settings" aria-expanded="${dropOpen}">${ICON_GEAR}</button></div></div>
+  <div class="mbar"><span></span><div class="mbl"><button class="ibtn" data-a="lb" aria-label="Leaderboard">${ICON_LB}</button><button class="ibtn" data-a="stats" aria-label="Statistics">${ICON_STATS}</button><button class="ibtn" data-a="drop" aria-label="Settings" aria-expanded="${dropOpen}">${ICON_GEAR}</button></div></div>
   ${dropOpen?`<div class="drop"><button data-a="cab">Trophy cabinet</button><button data-a="deck">Card backs</button><button data-a="help" data-v="rules">How to play</button><button data-a="help" data-v="hands">Hand rankings</button><button data-a="help" data-v="ai">AI player types</button><button data-a="snd">Turn alert sound: ${sndOn?'On':'Off'}</button><button data-a="odds">Odds hints: ${oddsOn?'On':'Off'}</button></div>`:''}
   <div class="logo" role="img" aria-label="BG27 Poker"><svg class="spade" viewBox="0 0 100 112" aria-hidden="true"><path d="M50 5C42 22 8 38 8 62c0 15 12 25 25 24 8-.6 13-5 15.5-9.5C47.5 89 43 97 34 104h32c-9-7-13.5-15-14.5-27.5C54 81 59 85.4 67 86c13 1 25-9 25-24C92 38 58 22 50 5z" fill="none" stroke="#e8403e" stroke-width="5.5" stroke-linejoin="miter"/></svg>
   <div class="wm"><span>BG</span><span class="r27">27</span></div><div class="pk">POKER</div></div>
@@ -1144,7 +1159,7 @@ function startHand(){
   if(P[0].out){
     if(!tour){phase='bust';msg='You’re out of chips';return render()}
     const pos=P.filter(p=>!p.out).length+1;
-    CAB.rec.mostElim=Math.max(CAB.rec.mostElim,tour.run.elim);saveCab();
+    CAB.rec.mostElim=Math.max(CAB.rec.mostElim,tour.run.elim);tPlayed();CAB.rec.tplayed++;saveCab();postBoard();
     clearRun();phase='bust';msg=`Knocked out in the ${stageName()}`;render();
     sheetRaw('ko',`<div class="em">🃏</div><h2>Knocked out</h2><p>You finished ${ord(pos)} of ${P.length} in the ${curCity().name} ${stageName()}.</p>${summaryHTML(ord(pos)+' of '+P.length)}${bracketHTML(tour.table-1,0)}
       <button class="lv" data-s="yes">Back to menu</button><button class="st" data-s="stay">View the table</button>`);
@@ -1152,7 +1167,7 @@ function startHand(){
   }
   if(P.filter(p=>!p.out).length<2){
     if(!tour){bucket().gw++;saveStats();phase='champ';msg='You took every chip on the table';return render()}
-    ST.tour.tables++;tour.run.tables++;CAB.rec.tables++;saveCab();
+    ST.tour.tables++;tour.run.tables++;tPlayed();CAB.rec.tables++;CAB.rec.tplayed++;saveCab();setTimeout(postBoard,50);
     if(tour.table>=STG().length){
       ST.tour.won++;cityStat().won++;saveStats();clearRun();cabWin();
       const c=CITIES[tour.city];let unl='';
@@ -1446,6 +1461,7 @@ app.addEventListener('click',e=>{
     if(phase==='bust'||phase==='champ'||phase==='crowned')return toMenu();
     return showLeave()}
   if(phase==='cabinet'){if(a==='cback')toMenu();return}
+  if(phase==='board'){if(a==='lbback')toMenu();else if(a==='lbre')renderBoard();return}
   if(phase==='stats'){
     if(a==='sback')toMenu();
     else if(a==='stab'){statTab=b.dataset.v;renderStats()}
@@ -1458,6 +1474,7 @@ app.addEventListener('click',e=>{
     if(a!=='drop')dropOpen=false;
     if(a==='drop'){dropOpen=!dropOpen;renderMenu()}
     else if(a==='stats'){statQ='';renderStats();window.scrollTo(0,0)}
+    else if(a==='lb'){renderBoard();window.scrollTo(0,0)}
     else if(a==='help'){helpOpen=true;helpTab=b.dataset.v;renderMenu()}
     else if(a==='htab'){helpTab=b.dataset.v;renderMenu();const h=app.querySelector('.help');if(h)h.scrollTop=0}
     else if(a==='hclose'){helpOpen=false;renderMenu()}
@@ -1627,6 +1644,59 @@ function renderStats(){
 const BACK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4M11 5l-7 7 7 7"/></svg>';
 const RESET='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg>';
 app.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='nm'){myName=e.target.value;e.target.blur()}});
+/* ---- leaderboard: shared online board (same Supabase league as BG27 Getaway Driver, rows tagged mode=poker).
+   Each device posts its running totals: score = tournaments won, cash = tables won, seconds = tables played.
+   The newest row per name counts. Ranked by tournaments won, then table win %. ---- */
+const LB_URL='https://uavmbdbyxjuwejfcvssh.supabase.co/rest/v1/scores',LB_KEY='sb_publishable_gHSiA3nzsDtNOzughI7lmA_VENLhtoO';
+const lbHeaders=x=>Object.assign({apikey:LB_KEY,'Content-Type':'application/json'},x||{});
+/* tables played wasn't counted before the leaderboard: estimate it once from tables won plus tournaments lost */
+function tPlayed(){if(CAB.rec.tplayed==null){CAB.rec.tplayed=(CAB.rec.tables||0)+Math.max(0,((ST.tour||{}).played||0)-((ST.tour||{}).won||0)-(loadRun()?1:0));saveCab()}return CAB.rec.tplayed}
+const lbName=()=>{const n=(myName||'').trim().slice(0,16);return n&&n!=='You'?n:''};
+async function postBoard(){
+  try{
+    const name=lbName(),tp=tPlayed();if(!name||tp<1)return;
+    const row={name,score:CAB.rec.titles||0,cash:CAB.rec.tables||0,seconds:tp,mode:'poker'};
+    const sig=JSON.stringify(row);if(localStorage.getItem('bg27poker_lbsent')===sig)return;
+    const r=await fetch(LB_URL,{method:'POST',headers:lbHeaders({Prefer:'return=minimal'}),body:sig});
+    if(r.ok)localStorage.setItem('bg27poker_lbsent',sig);
+  }catch(e){}
+}
+let lbRows=null,lbErr=false;
+async function renderBoard(){
+  phase='board';
+  app.className='';{const tt=document.getElementById('toast');if(tt)tt.classList.remove('show')}
+  const me=lbName().toLowerCase();
+  const draw=()=>{if(phase!=='board')return;
+    let body;
+    if(lbErr)body=`<p class="lbmsg">Couldn’t load the leaderboard. Check your connection.<br><br><button class="sbtn" data-a="lbre">Try again</button></p>`;
+    else if(!lbRows)body='<p class="lbmsg">Loading…</p>';
+    else if(!lbRows.length)body='<p class="lbmsg">No players yet. Finish a tournament table to get on the board.</p>';
+    else{
+      let rank=0,prev='';
+      body=`<table class="lbt"><thead><tr><th class="rk">#</th><th>Player</th><th class="n">Titles</th><th class="n">Win %</th></tr></thead><tbody>${lbRows.map((r,i)=>{
+        const key=r.t+'|'+r.p;if(key!==prev){rank=i+1;prev=key}
+        const mine=me&&r.name.toLowerCase()===me;
+        return `<tr${mine?' class="mine"':''}><td class="rk${rank<=3&&(r.t>0||r.w>0)?' r'+rank:''}"><span>${rank}</span></td><td class="nm2">${esc(r.name)}${mine?' (You)':''}<small>${fmt(r.w)} of ${fmt(r.n)} tables won</small></td><td class="n"><b>${fmt(r.t)}</b></td><td class="n">${r.p.toFixed(0)}%</td></tr>`}).join('')}</tbody></table>`;
+    }
+    app.innerHTML=`<div class="stats">
+    <header class="shd"><button class="bk" data-a="lbback" aria-label="Back">${BACK}</button><h2>Leaderboard</h2><span></span></header>
+    <div class="lbh"><p>All-time tournament rankings</p></div>
+    <section class="sc">${body}</section>
+    <p class="lbnote">Ranked by tournaments won, then by table win %. Your totals update when you finish a tournament table. ${lbName()?'':'Enter your name on the menu to appear on the board.'}</p></div>`;
+  };
+  lbErr=false;if(!lbRows)draw();else draw();
+  await postBoard();
+  try{
+    const r=await fetch(LB_URL+'?select=id,name,score,cash,seconds&mode=eq.poker&order=id.desc&limit=2000',{headers:lbHeaders()});
+    if(!r.ok)throw 0;
+    const seen=new Set(),out=[];
+    for(const x of await r.json()){const k=String(x.name||'').trim().toLowerCase();if(!k||seen.has(k))continue;seen.add(k);
+      const n=Math.max(1,+x.seconds||0),w=Math.min(n,+x.cash||0);out.push({name:String(x.name).trim(),t:+x.score||0,w,n,p:w/n*100})}
+    out.sort((a,b)=>b.t-a.t||b.p-a.p||b.n-a.n||a.name.localeCompare(b.name));
+    lbRows=out;
+  }catch(e){lbErr=true}
+  draw();
+}
 function renderCab(){
   phase='cabinet';
   const R=CAB.rec;
