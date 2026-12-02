@@ -477,7 +477,14 @@ html[data-deck="classic"] .card.dsw::after,html:not([data-deck]) .card.dsw::afte
 .shleg{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:8px;font-size:12px;color:#a1a1a8}
 .shleg span{display:flex;align-items:center;gap:5px}.shleg i{width:11px;height:11px;border-radius:3px;display:inline-block}
 .shinfo{margin:6px 0 0!important;font-size:13px!important;color:#c9c9cf!important;line-height:1.4!important;text-align:left}
-.shv{margin:0 0 8px!important;font-size:15px!important}.shv .ok{color:var(--go)}.shv .no{color:#ff8a80}
+.shv{margin:0 0 8px!important;font-size:15px!important}
+/* in the hand sheet the chart shrinks to fit the screen height, so Close stays in view */
+.sheet.hps .shcw{margin:0 0 10px}
+.sheet.hps .shgrid{width:min(100%,calc(100dvh - 410px));min-width:240px;margin:0 auto}
+.sheet.hps .shgrid .shcell{font-size:clamp(6.5px,calc((100dvh - 410px)/48),10px);border-radius:2px}
+.sheet.hps .shleg{justify-content:center;margin-top:6px;font-size:11.5px}
+.sheet.hps .shsel{margin-bottom:6px}.sheet.hps .shsel button{min-height:30px!important}
+.sheet.hps .shv{font-size:14px!important;margin-bottom:6px!important}.shv .ok{color:var(--go)}.shv .no{color:#ff8a80}
 .hptabs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;background:#18181c;border-radius:999px;padding:4px;margin:0 0 10px}
 .sheet .hptabs button{min-height:38px!important;border-radius:999px;background:none;color:#a1a1a8;font-size:15px!important;font-weight:500;margin:0!important}
 .sheet .hptabs button.sel{background:#3a3a40;color:#fff}
@@ -1807,7 +1814,7 @@ function mySeat(){
   if(d===0||(d===1&&m>=4))return 3;if(d===1)return 2;
   return k<Math.ceil((m-2)/2)?1:2;
 }
-function chartHTML(sel,attr,mine){
+function chartHTML(sel,attr,mine,compact){
   const lim=sel===4?3:sel;let cells='';
   for(let i=0;i<13;i++)for(let j=0;j<13;j++){const a=crv(CR[i]),b=crv(CR[j]),su=j>i,t=shTier(a,b,i!==j&&su);
     const lab=i===j?CR[i]+CR[j]:su?CR[i]+CR[j]+'s':CR[j]+CR[i]+'o';
@@ -1815,7 +1822,7 @@ function chartHTML(sel,attr,mine){
   const btn=k=>`<button class="${sel===k?'sel':''}" data-${attr}="${attr==='a'?'hseat':'hpseat'}" data-v="${k}">${SEATN[k]}</button>`;
   return `<div class="shcw"><div class="shsel">${[1,2,3,4].map(btn).join('')}</div><div class="shgrid">${cells}</div>
     <div class="shleg"><span><i class="t1"></i>Any seat</span><span><i class="t2"></i>Middle +</span><span><i class="t3"></i>Late / blinds</span><span><i class="t0"></i>Fold</span></div>
-    <p class="shinfo">${SEATD[sel]}</p></div>`;
+    ${compact?'':`<p class="shinfo">${SEATD[sel]}</p>`}</div>`;
 }
 function myChartKey(){const [x,y]=P[0].hand,hi=x.r>=y.r?x:y,lo=hi===x?y:x,c=r=>CR[14-r];return x.r===y.r?c(x.r)+c(x.r):c(hi.r)+c(lo.r)+(x.s===y.s?'s':'o')}
 function showHandProbs(){
@@ -1839,7 +1846,7 @@ function showHandProbs(){
   }else if(board.length===5){
     body=`<p>Your final hand is <b>${handName(best([...me.hand,...board]).s)}</b>. All five board cards are out.</p>`;
   }else{const seat=hpSeat||mySeat(),key=myChartKey(),t=shTier(crv(key[0]),crv(key[1]),key[2]==='s'),ms=mySeat();
-    body=`<p class="shv">${label(me)} from a ${SEATN[ms].toLowerCase()} seat: <b class="${t>0&&t<=(ms===4?3:ms)?'ok':'no'}">${t>0&&t<=(ms===4?3:ms)?'worth playing':'usually a fold'}</b></p>${chartHTML(seat,'s',key)}`}
+    body=`<p class="shv">${label(me)} from a ${SEATN[ms].toLowerCase()} seat: <b class="${t>0&&t<=(ms===4?3:ms)?'ok':'no'}">${t>0&&t<=(ms===4?3:ms)?'worth playing':'usually a fold'}</b></p>${chartHTML(seat,'s',key,1)}`}
   }
   const tab=(k,l)=>`<button class="${hpTab===k?'sel':''}" data-s="hptab" data-v="${k}">${l}</button>`;
   const old=sheetKind==='hprob'&&sheetEl.querySelector('.sheet.hps');
