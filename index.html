@@ -1592,6 +1592,17 @@ function renderCab(){
 }
 /* always open on the menu (Single game). A saved tournament waits under the Tournament tab. */
 mode='single';toMenu();
+/* offline play: save the game and every player's face on the phone so it works with no signal (e.g. on the Tube) */
+if('serviceWorker' in navigator&&window.isSecureContext&&location.protocol!=='file:'){
+  navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{
+    const FV='1.'+PEOPLE.length;let done='';try{done=localStorage.getItem('bg27poker_facewarm')||''}catch(e){}
+    if(done===FV||!navigator.onLine)return;
+    const urls=[...new Set(['🧑🏽',...PEOPLE.map(p=>p[1])].map(faceURL).filter(Boolean))];
+    let i=0;const next=()=>{if(i>=urls.length){try{localStorage.setItem('bg27poker_facewarm',FV)}catch(e){}return}
+      fetch(urls[i++],{mode:'cors'}).catch(()=>{}).finally(()=>setTimeout(next,60))};
+    setTimeout(next,3000);
+  }).catch(()=>{});
+}
 /* Safari can restore the page exactly as it was left (mid-hand); send it back to the menu instead */
 const backToMenu=()=>{sheetEl.innerHTML='';sheetKind='';leaveOpen=false;helpOpen=false;dropOpen=false;mode='single';toMenu()};
 window.addEventListener('pageshow',e=>{if(e.persisted)backToMenu()});
