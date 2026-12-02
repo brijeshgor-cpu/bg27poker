@@ -110,6 +110,11 @@ html[data-deck="classic"] .card.dsw::after,html:not([data-deck]) .card.dsw::afte
 .dpair .card{width:40px;border-radius:7px;padding:0;box-shadow:0 4px 10px rgba(0,0,0,.4)}
 .dpair .card+.card{margin-left:-24px;transform:translateY(2px)}
 .dpair .card::after{border-radius:4px!important}
+.sgres{display:grid;grid-template-columns:minmax(0,1fr) 48px;gap:8px}
+.sgr{display:flex;align-items:center;gap:12px;border:2px solid var(--go);background:#1c1c1f;border-radius:18px;padding:6px 14px;color:#fff;text-align:left;min-height:50px}
+.sgr .sgi{width:30px;height:30px;border-radius:50%;background:var(--go);color:#0e0e11;display:grid;place-items:center;font-size:13px;flex:none}
+.sgr b{display:block;font-size:16px;font-weight:600}.sgr small{display:block;font-size:12.5px;color:#a1a1a8}
+.sgx{border:1.5px solid var(--line);background:none;color:#a1a1a8;border-radius:18px;font-size:16px}
 .resume{border:2px solid var(--go);border-radius:22px;padding:16px 18px;display:flex;flex-direction:column;gap:14px}
 .rh{display:flex;gap:12px;align-items:center}
 .rh .rf{font-size:34px;line-height:1;color:inherit}
@@ -1130,6 +1135,28 @@ function loadRun(){let r=null;try{r=JSON.parse(localStorage.getItem(RUNKEY)||'nu
     if(!c||r.tour.table>n||(r.pending&&r.tour.table>=n)){clearRun();return null}}
   return r}
 function clearRun(){try{localStorage.removeItem(RUNKEY)}catch(e){}}
+/* single games are saved at the start of every hand too, so you can leave and carry on later */
+const SGKEY='bg27poker_single';
+function saveSingle(){
+  if(tour||!P.length)return;
+  const snap={dealer,handNo,rebuys,at:Date.now(),P:P.map(p=>({name:p.name,av:p.av,st:p.st,iq:p.iq,human:!!p.human,chips:p.chips,out:!!p.out}))};
+  try{localStorage.setItem(SGKEY,JSON.stringify(snap))}catch(e){}
+}
+function loadSingle(){try{const r=JSON.parse(localStorage.getItem(SGKEY)||'null');return r&&r.P&&r.P.length>1?r:null}catch(e){return null}}
+function clearSingle(){try{localStorage.removeItem(SGKEY)}catch(e){}}
+function resumeSingle(){
+  const r=loadSingle();if(!r)return;
+  clearTimeout(timer);tour=null;
+  dealer=r.dealer;handNo=r.handNo;rebuys=r.rebuys||0;
+  P=r.P.map(x=>({...(x.human?{}:styleOf(x.st)),...x,st:x.human?x.st:styleOf(x.st).st,iq:x.iq||'Normal',hand:[],bet:0,total:0,act:'',won:0,folded:false,allIn:false,show:false,best:null}));
+  board=[];street=0;turn=-1;sbIdx=bbIdx=-1;bb=20*2**(level()-1);
+  startHand();
+}
+function sgResumeHTML(){
+  const r=loadSingle();if(!r)return '';
+  const me=r.P.find(p=>p.human)||r.P[0],n=r.P.filter(p=>!p.human).length;
+  return `<div class="sgres"><button class="sgr" data-a="sgresume"><span class="sgi">▶</span><span><b>Resume game</b><small>Hand ${r.handNo+1} · ${fmt(me.chips)} chips · ${n} AI${n>1?'s':''}</small></span></button><button class="sgx" data-a="sgdiscard" aria-label="Discard saved game">✕</button></div>`;
+}
 function resumeRun(){
   const r=loadRun();if(!r)return;
   clearTimeout(timer);
@@ -1190,7 +1217,7 @@ function helpHTML(){
   const tab=(k,l)=>`<button data-a="htab" data-v="${k}" class="${helpTab===k?'sel':''}">${l}</button>`;
   let body='';
   if(helpTab==='rules')body=`
-  <h3>The goal</h3><p>Win chips from the AI players. Everyone starts with 1,000. You’re out when you hit zero; you win the game when you hold every chip. In a single game you can rebuy another 1,000 chips and carry on at the same table (the blinds stay where they are); tournaments have no rebuys.</p>
+  <h3>The goal</h3><p>Win chips from the AI players. Everyone starts with 1,000. You’re out when you hit zero; you win the game when you hold every chip. Single games are saved at every hand, so you can leave and tap Resume game on the menu later. In a single game you can also rebuy another 1,000 chips and carry on at the same table (the blinds stay where they are); tournaments have no rebuys.</p>
   <h3>How a hand works</h3><ol>
   <li><b>Blinds.</b> The two players left of the dealer (D) post forced bets: the small and big blind. Blinds start at 10/20 and double every 8 hands in a single game. In tournaments they double every 10 hands; the top bar counts down, and you get a warning 3, 2 and 1 hands before they go up.</li>
   <li><b>Pre-flop.</b> Everyone gets two private cards, then a betting round.</li>
@@ -1252,7 +1279,7 @@ function renderMenu(){
   ${mode==='tour'&&run?resume:mode==='tour'?`${cityCards()}<div class="tinfo"><h3>${curCity().flag} BG27 ${curCity().name} Championship</h3>
     ${isLocked(cityIdx)?`<p class="lkmsg">${LOCK} ${cityIdx===VEGAS?`Win all ${SINGLES.length} city championships to unlock ${curCity().name} (${singlesWon()} of ${SINGLES.length} won).`:`Win the ${CITIES[cityIdx-1].name} Championship to unlock ${curCity().name}.`}</p>`:''}${bracketHTML(isLocked(cityIdx)?-1:0,0,1)}
     ${lastHTML(curCity())}<p class="rec">${curCity().name} wins: <b>${fmt(((ST.tour.cities||{})[curCity().id]||{}).won||0)}</b> of ${fmt(((ST.tour.cities||{})[curCity().id]||{}).played||0)}</p></div>`:`
-  <div class="opsec"><div class="lrow flab"><span>AI opponents</span><span class="lsel">${aiCount} selected<button class="rrl" data-a="reroll" aria-label="Deal new AI players" title="New players">⟳</button></span></div>
+  ${sgResumeHTML()}<div class="opsec"><div class="lrow flab"><span>AI opponents</span><span class="lsel">${aiCount} selected<button class="rrl" data-a="reroll" aria-label="Deal new AI players" title="New players">⟳</button></span></div>
   <div class="seg">${[1,2,3,4,5].map(n=>`<button data-a="cnt" data-v="${n}" class="${aiCount===n?'sel':''}" aria-label="${n} AI opponent${n>1?'s':''}${n===1?' (heads-up)':''}">${n}</button>`).join('')}</div>
   <div class="roster" style="grid-template-columns:repeat(${aiCount},minmax(0,1fr))">${roster.slice(0,aiCount).map(a=>`<div class="ai"><span>${face(a.av)}</span><b>${a.name}</b></div>`).join('')}</div></div>`}
   ${mode==='tour'&&run?'':mode==='tour'&&isLocked(cityIdx)?`<button class="pill" disabled>Locked</button>`:`<button class="pill btn" data-a="start">${mode==='tour'?'Start '+curCity().name+' tournament':'Start game'}</button>`}</div>${helpOpen?helpHTML():''}`;
@@ -1278,7 +1305,7 @@ function startHand(){
     if(tour&&was&&p.out&&!p.human&&P[0].chips>0)tour.run.elim++;
     Object.assign(p,{hand:[],folded:false,allIn:false,bet:0,total:0,acted:false,act:'',show:false,won:0,refund:0,best:null,hv:0,hp:0,la:0,eqv:null})}
   if(P[0].out){
-    if(!tour){phase='bust';msg=`You’re out of chips${rebuys?' · rebuys so far: '+rebuys:''}`;return render()}
+    if(!tour){clearSingle();phase='bust';msg=`You’re out of chips${rebuys?' · rebuys so far: '+rebuys:''}`;return render()}
     const pos=P.filter(p=>!p.out).length+1;
     saveLast(pos,P.length);
     CAB.rec.mostElim=Math.max(CAB.rec.mostElim,tour.run.elim);tPlayed();CAB.rec.tplayed++;saveCab();postBoard();
@@ -1288,7 +1315,7 @@ function startHand(){
     return;
   }
   if(P.filter(p=>!p.out).length<2){
-    if(!tour){bucket().gw++;gmOf().w++;saveStats();phase='champ';msg='You took every chip on the table';return render()}
+    if(!tour){clearSingle();bucket().gw++;gmOf().w++;saveStats();phase='champ';msg='You took every chip on the table';return render()}
     ST.tour.tables++;tour.run.tables++;tPlayed();CAB.rec.tables++;CAB.rec.tplayed++;saveCab();setTimeout(postBoard,50);
     if(tour.table>=STG().length){
       ST.tour.won++;cityStat().won++;saveStats();clearRun();cabWin();saveLast(1,P.length);
@@ -1307,7 +1334,7 @@ function startHand(){
     showNextSheet();
     return;
   }
-  saveRun(false);hpSeat=0;pre=null;preNote='';
+  saveRun(false);saveSingle();hpSeat=0;pre=null;preNote='';
   const oldBB=bb;handNo++;bb=20*2**(level()-1);const blindsUp=tour&&handNo>1&&bb>oldBB;
   const live=p=>!p.out;
   dealer=nextIdx(dealer,live);
@@ -1445,7 +1472,7 @@ function revealWin(p){
   return weak&&p.la;
 }
 function winUncontested(w){
-  const pot=potTotal();w.chips+=pot;w.won=pot;turn=-1;phase='done';recordHand(false);
+  const pot=potTotal();w.chips+=pot;w.won=pot;turn=-1;phase='done';recordHand(false);if(P[0].chips>0)saveSingle();
   msg=(w.human?'You win ':w.name+' wins ')+fmt(pot);
   muckAsk=!!(w.human&&w.hand.length);
   if(!w.human&&w.hand.length&&Math.random()<.25){const bl=revealWin(w);msg+=` · shows ${label({hand:w.hand})}${bl?' (a bluff!)':''}`}
@@ -1475,7 +1502,7 @@ function showdown(){
     ws.forEach(w=>{w.chips+=share;w.won+=share});
     ws[0].chips+=amt-share*ws.length;ws[0].won+=amt-share*ws.length;
   }
-  recordHand(true);
+  recordHand(true);if(P[0].chips>0)saveSingle();   /* keep the result if you leave before the next deal */
   /* opponent notes: remember the starting hands each AI player revealed at showdown (last 5) */
   for(const p of live)if(!p.human){const c=profOf(p).raw;
     c.shown.unshift({h:p.hand.map(x=>({r:x.r,s:x.s})),hn:handName(p.best.s),won:p.won>0});c.shown.length=Math.min(c.shown.length,5)}
@@ -1694,6 +1721,8 @@ app.addEventListener('click',e=>{
     else if(a==='deck')showDeckPicker();
     else if(a==='resume')resumeRun();
     else if(a==='abandon')sheetRaw('abandon',`<div class="em">🏳️</div><h2>Abandon tournament?</h2><p>Your saved run will be deleted and counted as a tournament played, not won.</p><button class="lv" data-s="abandon">Abandon</button><button class="st" data-s="stay">Keep it</button>`);
+    else if(a==='sgresume')resumeSingle();
+    else if(a==='sgdiscard'){clearSingle();renderMenu()}
     else if(a==='start'){if(mode==='tour'){if(!isLocked(cityIdx))startTournament()}else newGame()}
     return;
   }
@@ -1964,7 +1993,7 @@ function showProfile(i){
 function showLeave(){
   leaveOpen=true;
   if(tour)sheet('leave','💾','Leave the table?',`Your ${curCity().name} tournament is saved. Resume it any time from the menu; you’ll pick up from the start of this hand.`,'Save and leave','Stay');
-  else sheet('leave','💸','Are you sure?',`You’ll leave this game and your stack of ${fmt(P[0].chips+P[0].total)} chips will be lost.`,'Leave the table','Stay');
+  else sheet('leave','💾','Leave the table?',`Your game is saved. Tap Resume game on the menu any time to carry on from the start of this hand.`,'Save and leave','Stay');
 }
 function hideLeave(){leaveOpen=false;sheetEl.innerHTML=''}
 sheetEl.addEventListener('click',e=>{
@@ -2188,7 +2217,7 @@ function renderCab(){
 }
 /* ---- auto-update: BUILD changes on every deploy. When the phone comes back to the game, or returns to the
    menu, the page checks the live copy; if it is newer, it reloads on the menu (never mid-hand). ---- */
-const BUILD='b-20261202233617';
+const BUILD='b-20261202234600';
 let updReady=false,updLast=0;
 async function checkUpdate(){
   if(location.protocol==='file:'||!navigator.onLine)return;
