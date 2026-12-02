@@ -55,6 +55,7 @@ button:focus-visible{outline:2px solid var(--go);outline-offset:3px}
 .cities .city .fl{font-size:clamp(20px,3.4dvh,28px)}
 .city .cw{position:absolute;top:3px;right:4px;font-size:11px;line-height:1}
 .city.won{border-color:rgba(242,194,62,.45)}
+.city .cw.cl{color:#a1a1a8}.city .cw.cl svg{width:12px;height:12px;display:block}
 .city.vg{flex-direction:row;justify-content:flex-start;gap:12px;padding:8px 14px;border-radius:16px;min-height:0;text-align:left}
 .city.vg .fl{font-size:clamp(22px,3.6dvh,30px)}
 .city.vg div{display:flex;flex-direction:column;min-width:0;flex:1}
@@ -661,7 +662,7 @@ const BRZ={c:'#d4893a',bg:'#26180c'},SLV={c:'#c9ccd4',bg:'#1d1e22'},GLD={c:'#f2c
 const QUAL={name:'Qualifier',tier:'random',styles:null,iqs:null,chips:1000,...BRZ};
 const SEMI={name:'Semi-final',tier:'random',styles:null,iqs:null,chips:1500,...SLV};
 const FINAL={name:'Grand Final',tier:'random',styles:null,iqs:null,chips:2000,...GLD};
-/* ten one-table city championships, all open; Las Vegas (3 tables) unlocks once all ten are won */
+/* ten one-table city championships, unlocked in order; Las Vegas (3 tables) unlocks once all ten are won */
 const one=()=>[FINAL];
 const CITIES=[
  {id:'london',name:'London',flag:'🇬🇧',every:8,stages:one()},
@@ -677,10 +678,11 @@ const CITIES=[
  {id:'paris',name:'Las Vegas',flag:'🇺🇸',every:8,stages:[QUAL,SEMI,FINAL]}   /* id kept from an older save format */
 ];
 const VEGAS=CITIES.length-1,SINGLES=CITIES.slice(0,VEGAS);
-let cityIdx=0;
+let cityIdx=0,menuPicked=false;
 const cityWon=c=>((CAB.cities||{})[c.id]||{}).wins>0||(((ST.tour||{}).cities||{})[c.id]||{}).won>0;
 const singlesWon=()=>SINGLES.filter(cityWon).length;
-const isLocked=k=>k===VEGAS&&singlesWon()<SINGLES.length;
+/* cities unlock in grid order: London is open, each next city opens when the one before it is won; Las Vegas needs all ten */
+const isLocked=k=>k===VEGAS?singlesWon()<SINGLES.length:k>0&&!cityWon(CITIES[k-1])&&!cityWon(CITIES[k]);
 const curCity=()=>CITIES[tour?tour.city:cityIdx];
 const STG=()=>curCity().stages;
 const TROPHY='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 14v3M8 20h8v-1.5a1.5 1.5 0 0 0-1.5-1.5h-5A1.5 1.5 0 0 0 8 18.5V20z"/></svg>';
@@ -979,7 +981,8 @@ let mode='single',tour=null;
 const cityCards=()=>{
   const won=singlesWon(),n=SINGLES.length,lk=isLocked(VEGAS),v=CITIES[VEGAS],vw=((ST.tour.cities||{})[v.id]||{}).won||0;
   const tiles=SINGLES.map((c,k)=>{const w=cityWon(c);
-    return `<button data-a="city" data-v="${k}" class="city${k===cityIdx?' sel':''}${w?' won':''}" aria-label="${c.name}${w?', won':''}"><span class="fl">${c.flag}</span><b>${c.name}</b>${w?'<span class="cw">👑</span>':''}</button>`}).join('');
+    const l=isLocked(k);
+    return `<button data-a="city" data-v="${k}" class="city${k===cityIdx?' sel':''}${w?' won':''}${l?' lk':''}" aria-label="${c.name}${w?', won':l?', locked':''}"><span class="fl">${c.flag}</span><b>${c.name}</b>${w?'<span class="cw">👑</span>':l?`<span class="cw cl">${LOCK}</span>`:''}</button>`}).join('');
   return `<div class="cgrid"><div class="cprog"><b>${won} / ${n} cities won</b><i style="--w:${n?won/n*100:0}%"></i></div>
   <div class="cities">${tiles}</div>
   <button data-a="city" data-v="${VEGAS}" class="city vg${VEGAS===cityIdx?' sel':''}${lk?' lk':''}"><span class="fl">${v.flag}</span><div><b>${v.name}</b><small>3-table championship</small></div><span class="vs">${lk?LOCK+' Win all '+n:vw?'👑 Won ×'+vw:'Unlocked'}</span></button></div>`;
@@ -1005,7 +1008,7 @@ function newGame(){
 /* tournament: win every table of the city in a row; each table has 2–5 random AI players with random styles; fresh 1,000 stacks per table */
 function startTournament(){
   clearTimeout(timer);
-  tour={table:1,city:cityIdx,cid:CITIES[cityIdx].id,vegasWas:!isLocked(VEGAS),used:[],run:{hands:0,won:0,elim:0,bigPot:0,bestHand:0,tables:0}};
+  tour={table:1,city:cityIdx,cid:CITIES[cityIdx].id,vegasWas:!isLocked(VEGAS),nextWas:cityIdx+1<VEGAS&&!isLocked(cityIdx+1),used:[],run:{hands:0,won:0,elim:0,bigPot:0,bestHand:0,tables:0}};
   ST.tour.played++;cityStat().played++;saveStats();
   startTable();
 }
@@ -1125,6 +1128,7 @@ const ICON_TROPHY='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" st
 function renderMenu(){
   const run=loadRun();
   if(run&&mode==='tour')cityIdx=run.tour.city;
+  else if(!menuPicked&&(isLocked(cityIdx)||cityWon(CITIES[cityIdx]))&&cityIdx!==VEGAS){const f=SINGLES.findIndex((x,k)=>!isLocked(k)&&!cityWon(x));cityIdx=f>=0?f:0}
   const rc=run?CITIES[run.tour.city]:null,rs=run?rc.stages[run.tour.table-1]:null;
   const resume=run?`<div class="resume"><div class="rh"><span class="rf">${rc.flag}</span><div><b>${rc.name} tournament in progress</b><span>${run.pending?rs.name+' cleared':rs.name+' · hand '+(run.handNo+1)} · ${fmt(run.P[0].chips)} chips</span></div></div>
     ${bracketHTML(run.tour.table-1+(run.pending?1:0),run.pending?0:run.tour.table,1)}
@@ -1142,7 +1146,7 @@ function renderMenu(){
     <button class="mcard${mode==='single'?' sel':''}" data-a="mode" data-v="single" aria-pressed="${mode==='single'}">${ICON_CHIPS}<b>Single game</b><span>Quick table</span></button>
     <button class="mcard${mode==='tour'?' sel':''}" data-a="mode" data-v="tour" aria-pressed="${mode==='tour'}">${ICON_TROPHY}<b>Tournament</b><span>City championships</span></button></div></div>
   ${mode==='tour'&&run?resume:mode==='tour'?`${cityCards()}<div class="tinfo"><h3>${curCity().flag} BG27 ${curCity().name} Championship</h3>
-    ${isLocked(cityIdx)?`<p class="lkmsg">${LOCK} Win all ${SINGLES.length} city championships to unlock ${curCity().name} (${singlesWon()} of ${SINGLES.length} won).</p>`:''}${bracketHTML(isLocked(cityIdx)?-1:0,0,1)}
+    ${isLocked(cityIdx)?`<p class="lkmsg">${LOCK} ${cityIdx===VEGAS?`Win all ${SINGLES.length} city championships to unlock ${curCity().name} (${singlesWon()} of ${SINGLES.length} won).`:`Win the ${CITIES[cityIdx-1].name} Championship to unlock ${curCity().name}.`}</p>`:''}${bracketHTML(isLocked(cityIdx)?-1:0,0,1)}
     <p class="rec">${curCity().name} wins: <b>${fmt(((ST.tour.cities||{})[curCity().id]||{}).won||0)}</b> of ${fmt(((ST.tour.cities||{})[curCity().id]||{}).played||0)}</p></div>`:`
   <div class="opsec"><div class="lrow flab"><span>AI opponents</span><span class="lsel">${aiCount} selected<button class="rrl" data-a="reroll" aria-label="Deal new AI players" title="New players">⟳</button></span></div>
   <div class="seg">${[1,2,3,4,5].map(n=>`<button data-a="cnt" data-v="${n}" class="${aiCount===n?'sel':''}" aria-label="${n} AI opponent${n>1?'s':''}${n===1?' (heads-up)':''}">${n}</button>`).join('')}</div>
@@ -1173,6 +1177,7 @@ function startHand(){
       const c=CITIES[tour.city];let unl='';
       if(tour.city<VEGAS){const left=SINGLES.length-singlesWon();
         if(!left&&!tour.vegasWas){unl=`<div class="unl">🔓 All ${SINGLES.length} cities won! <b>${CITIES[VEGAS].flag} ${CITIES[VEGAS].name}</b> is now unlocked!</div>`;cityIdx=VEGAS}
+        else if(left&&tour.city+1<VEGAS&&!tour.nextWas){const nx=CITIES[tour.city+1];unl=`<div class="unl">🔓 <b>${nx.flag} ${nx.name}</b> is now unlocked! · ${singlesWon()} of ${SINGLES.length} cities won</div>`;cityIdx=tour.city+1}
         else if(left){unl=`<div class="unl">🏙️ ${singlesWon()} of ${SINGLES.length} cities won · ${left} to go for ${CITIES[VEGAS].flag} ${CITIES[VEGAS].name}</div>`;
           const nxt=SINGLES.findIndex((x,k)=>k>tour.city&&!cityWon(x));cityIdx=nxt>=0?nxt:SINGLES.findIndex(x=>!cityWon(x))}}
       phase='crowned';msg=`👑 ${c.name} Champion!`;render();
@@ -1482,7 +1487,7 @@ app.addEventListener('click',e=>{
     else if(a==='reroll'){reroll();renderMenu()}
     else if(a==='diff'){diff=b.dataset.v;try{localStorage.setItem('bg27poker_diff',diff)}catch(e){}reroll();renderMenu()}
     else if(a==='mode'){mode=b.dataset.v;renderMenu()}
-    else if(a==='city'){cityIdx=+b.dataset.v;renderMenu()}
+    else if(a==='city'){cityIdx=+b.dataset.v;menuPicked=true;renderMenu()}
     else if(a==='odds'){oddsOn=!oddsOn;try{localStorage.setItem('bg27poker_odds',oddsOn?'1':'0')}catch(e){}dropOpen=true;renderMenu()}
     else if(a==='snd'){sndOn=!sndOn;try{localStorage.setItem('bg27poker_snd',sndOn?'1':'0')}catch(e){}dropOpen=true;renderMenu();if(sndOn)chime()}
     else if(a==='cab'){renderCab();window.scrollTo(0,0)}
@@ -1609,7 +1614,7 @@ const Q={
   hands:'Hands you were dealt into, and how many you won (including split pots).',
   games:'A game is won when you take every chip on the table.',
   rec:'Your best moments so far.',
-  tour:'Ten city championships (London, Amsterdam, Barcelona, Goa, Prague, Paris, Monte Carlo, Macau, Manila and Athens) are each a single table: knock out all five AI players to win. Win all ten to unlock Las Vegas, a three-table challenge: Qualifier, Semi-final and Grand Final in a row. Every table has random personalities and a random mix of difficulty. Below: championships won out of those played in each city. Tables cleared counts every table you’ve won in a tournament.'
+  tour:'Ten city championships (London, Amsterdam, Barcelona, Goa, Prague, Paris, Monte Carlo, Macau, Manila and Athens) are each a single table: knock out all five AI players to win. London is open from the start; each city unlocks when you win the one before it. Win all ten to unlock Las Vegas, a three-table challenge: Qualifier, Semi-final and Grand Final in a row. Every table has random personalities and a random mix of difficulty. Below: championships won out of those played in each city. Tables cleared counts every table you’ve won in a tournament.'
 };
 function card(key,title,body){
   return `<section class="sc"><h4>${title}<button class="q" data-a="sq" data-v="${key}" aria-label="What is this?">?</button></h4>${statQ===key?`<p class="qa">${Q[key]}</p>`:''}${body}</section>`;
