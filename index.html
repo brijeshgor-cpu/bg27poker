@@ -446,6 +446,20 @@ html[data-deck="classic"] .card.dsw::after,html:not([data-deck]) .card.dsw::afte
 .pfs span{font-size:15px;color:#fff}.pfs b{font-size:16px;font-variant-numeric:tabular-nums;color:var(--go)}
 .pfs small{grid-column:1/-1;font-size:11.5px;color:#8e8e96}
 .sheet.hps{padding-top:8px}.sheet.hps .grab{margin-bottom:10px}.sheet.hps h2{font-size:22px;margin:0 0 10px}
+.hptabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#18181c;border-radius:999px;padding:4px;margin:0 0 10px}
+.sheet .hptabs button{min-height:38px!important;border-radius:999px;background:none;color:#a1a1a8;font-size:15px!important;font-weight:500;margin:0!important}
+.sheet .hptabs button.sel{background:#3a3a40;color:#fff}
+.sheet.hps h2 .rd{color:var(--red)}
+.wpr{padding:6px 0 8px}.wpr+.wpr{border-top:1px solid #26262b;padding-top:10px}
+.wph{display:flex;justify-content:space-between;align-items:baseline}
+.wph b{font-size:16px;font-weight:600;color:#fff}.wph span{font-size:26px;font-weight:600;color:#fff;font-variant-numeric:tabular-nums}
+.wph .calc{font-size:13px;font-style:normal;font-weight:400;color:#8e8e96}
+.wpc{display:flex;gap:4px;margin:4px 0 8px}
+.wpc .hc{width:30px;border-radius:6px;padding:3px 4px}.wpc .hc b{font-size:15px;color:#1c1c1e;font-weight:500}.wpc .hc i{font-size:13px;color:#1c1c1e}
+.wpc .hc.red b,.wpc .hc.red i{color:var(--red)}
+.wpb{display:flex;height:8px;border-radius:4px;overflow:hidden;background:#2a2a2f}
+.wpb i{display:block;height:100%}.wpb .w{background:#8fc155}.wpb .t{background:#d4a94a}.wpb .l{background:#c94f4a}
+.wpl{display:flex;justify-content:space-between;font-size:12.5px;color:#a1a1a8;margin-top:5px;font-variant-numeric:tabular-nums}
 .hpt{background:#18181c;border-radius:18px;padding:10px 14px 8px;margin:0 0 12px;text-align:left}
 .hpr{display:grid;grid-template-columns:minmax(0,1fr) 62px 62px;align-items:baseline;column-gap:6px;padding:clamp(4px,.8dvh,8px) 0 0}
 .hpr.hd{padding:0 0 2px;font-size:13px;color:#8e8e96}.hpr.hd span{text-align:right;color:#8e8e96;font-size:13px}.hpr.hd span:first-child{text-align:left}
@@ -1131,7 +1145,8 @@ function helpHTML(){
   <h3>Opponent notes</h3><p>Tap any player’s face during a game to see what you’ve seen from them so far: how many hands they play, how often they raise, how often they fold to a bet and whether they’ve been caught bluffing. It also shows the last 5 starting hands they revealed at showdown. The notes start fresh each game.</p>
   <h3>Odds hints</h3><p>Turn them on in Settings (the ⚙ button on the menu screen).</p><ul>
   <li><b>Draw odds</b>: on the flop and turn, the best hand you could still make and the exact chance of it, e.g. <i>Flush: 19.1% on the turn · 35.0% by the river</i>. The numbers match the Hand probabilities sheet. It counts every unseen card, so it is exact for your own cards.</li>
-  <li><b>Hand probabilities</b>: tap your own player box (or the odds line) for the full breakdown: the exact chance your hand finishes as each type, on the turn and by the river.</li></ul>
+  <li><b>Win chance</b>: tap your own player box (or the odds line) to see your chance of winning on the flop, turn and river against the players still in, assuming random cards. Exact against one opponent; simulated against more.</li>
+  <li><b>Hand types</b>: the second tab shows the exact chance your hand finishes as each type, on the turn and by the river.</li></ul>
   <h3>All-ins and side pots</h3><p>If you’re all-in you can only win what you put in from each opponent; extra bets between others go to a side pot. If the pot ties, it’s split.</p>`;
   else if(helpTab==='hands')body=`<h3>Hand rankings</h3><p>Strongest first. Faded cards don’t count towards the hand.</p><div class="hands">${HANDS.map(([a,b,c],k)=>`<div class="hrow"><div class="hhd"><span class="hn2">${k+1}</span><div><b>${a}</b><small>${b}</small></div></div><div class="hcs">${handCards(c)}</div></div>`).join('')}</div>
   <p>The winning five cards are outlined in green at showdown, and your current best hand shows under your chips.</p>`;
@@ -1582,12 +1597,87 @@ function handProbs(){
   }else if(board.length===4){for(const x of un){river[catOf(best([...me.hand,...board,x]).s)]++;nR++}}
   return {turn:nT?turn.map(v=>v/nT):null,river:nR?river.map(v=>v/nR):null,nR};
 }
+/* fast 7-card evaluator, same value scale as score5 (cat*15^5 + tiebreaks) */
+const P15=[1,15,225,3375,50625,759375];
+function top(mask,n){const o=[];for(let r=14;r>=2&&o.length<n;r--)if(mask>>r&1)o.push(r);return o}
+function strHi(mask){const m=mask|((mask>>14&1)<<1);for(let r=14;r>=5;r--)if(((m>>(r-4))&31)===31)return r;return 0}
+function enc(cat,t){let s=cat;for(let i=0;i<5;i++)s=s*15+(t[i]||0);return s}
+function eval7(cs){
+  const cnt=new Array(15).fill(0),sm=[0,0,0,0],sc=[0,0,0,0];let all=0;
+  for(const c of cs){cnt[c.r]++;const si='shdc'.indexOf(c.s);sm[si]|=1<<c.r;sc[si]++;all|=1<<c.r}
+  for(let i=0;i<4;i++)if(sc[i]>=5){const h=strHi(sm[i]);if(h)return enc(8,[h]);var fl=enc(5,top(sm[i],5))}
+  let q=0,t=[],p=[];for(let r=14;r>=2;r--){if(cnt[r]===4)q=r;else if(cnt[r]===3)t.push(r);else if(cnt[r]===2)p.push(r)}
+  if(q)return enc(7,[q,top(all&~(1<<q),1)[0]]);
+  if(t.length&&(t.length>1||p.length))return enc(6,[t[0],t.length>1?Math.max(t[1],p[0]||0):p[0]]);
+  if(fl)return fl;
+  const st=strHi(all);if(st)return enc(4,[st]);
+  if(t.length)return enc(3,[t[0],...top(all&~(1<<t[0]),2)]);
+  if(p.length>=2)return enc(2,[p[0],p[1],top(all&~(1<<p[0])&~(1<<p[1]),1)[0]]);
+  if(p.length)return enc(1,[p[0],...top(all&~(1<<p[0]),3)]);
+  return enc(0,top(all,5));
+}
+/* ---- win probability vs the opponents still in the hand, assuming they hold random cards.
+   One opponent: exact (every opponent hand and every runout). Two or more: 20,000 simulated deals. ---- */
+let WP={key:'',res:{},busy:false},hpTab='win';
+const SUITI={s:0,h:1,d:2,c:3};
+function wpKey(){return handNo+'|'+P[0].hand.map(c=>c.id).join()}
+function wpCalc(bd,nOpp,done){
+  const me=P[0].hand,seen=new Set([...me,...bd].map(c=>c.id)),un=DECK.filter(c=>!seen.has(c.id));
+  let w=0,t=0,n=0;const need=5-bd.length;
+  if(nOpp===1){
+    const runs=[];if(!need)runs.push([]);else if(need===1)for(const x of un)runs.push([x]);else for(let a=0;a<un.length;a++)for(let b=a+1;b<un.length;b++)runs.push([un[a],un[b]]);
+    let k=0;
+    const step=()=>{const end=Math.min(runs.length,k+60);
+      for(;k<end;k++){const ru=runs[k],b=bd.concat(ru),mv=eval7(me.concat(b)),rest=un.filter(c=>ru.indexOf(c)<0);
+        for(let a=0;a<rest.length;a++)for(let c=a+1;c<rest.length;c++){const ov=eval7([rest[a],rest[c],...b]);n++;if(mv>ov)w++;else if(mv===ov)t++}}
+      if(k<runs.length)setTimeout(step,0);else done({w:w/n,t:t/n,l:1-(w+t)/n,n,exact:true})};
+    step();
+  }else{
+    const N=20000,k2=need+2*nOpp,a=un.slice();let it=0;
+    const step=()=>{const end=Math.min(N,it+2000);
+      for(;it<end;it++){for(let i=0;i<k2;i++){const j=i+Math.floor(Math.random()*(a.length-i));[a[i],a[j]]=[a[j],a[i]]}
+        const b=bd.concat(a.slice(0,need)),mv=eval7(me.concat(b));let best=0,ties=0;
+        for(let o=0;o<nOpp;o++){const ov=eval7([a[need+2*o],a[need+2*o+1],...b]);if(ov>best){best=ov;ties=0}if(ov===best)ties++}
+        n++;if(mv>best)w++;else if(mv===best)t++}
+      if(it<N)setTimeout(step,0);else done({w:w/n,t:t/n,l:1-(w+t)/n,n,exact:false})};
+    step();
+  }
+}
+function wpRun(){
+  if(WP.key!==wpKey())WP={key:wpKey(),res:{},busy:false};
+  if(WP.busy)return;
+  const nOpp=P.filter(q=>!q.human&&inHand(q)).length;if(nOpp<1)return;
+  const todo=[3,4,5].filter(k=>board.length>=k&&!(WP.res[k]&&WP.res[k].opp===nOpp));
+  if(!todo.length)return;
+  WP.busy=true;const key=WP.key,k=todo[0];
+  wpCalc(board.slice(0,k),nOpp,r=>{if(WP.key!==key)return;r.opp=nOpp;WP.res[k]=r;WP.busy=false;
+    if(sheetKind==='hprob'&&sheetEl.innerHTML&&hpTab==='win')showHandProbs();wpRun()});
+}
+const cardSm=c=>`<span class="hc${c.s==='h'||c.s==='d'?' red':''}"><b>${rn(c.r)}</b><i>${SYM[c.s]}</i></span>`;
+function winHTML(){
+  const nOpp=P.filter(q=>!q.human&&inHand(q)).length;
+  if(board.length<3)return `<p>Win probability appears once the flop is dealt.</p>`;
+  if(nOpp<1)return `<p>Everyone else has folded, so the pot is yours.</p>`;
+  wpRun();
+  const pc=v=>(v*100).toFixed(1)+'%';
+  const rows=[[3,'Flop'],[4,'Turn'],[5,'River']].filter(([k])=>board.length>=k).map(([k,nm])=>{const r=WP.res[k]&&WP.res[k].opp===nOpp?WP.res[k]:null;
+    return `<div class="wpr"><div class="wph"><b>${nm}</b><span>${r?pc(r.w):'<i class="calc">Calculating…</i>'}</span></div>
+      <div class="wpc">${board.slice(0,k).map(cardSm).join('')}</div>
+      <div class="wpb">${r?`<i class="w" style="width:${r.w*100}%"></i><i class="t" style="width:${r.t*100}%"></i><i class="l" style="width:${r.l*100}%"></i>`:''}</div>
+      <div class="wpl"><span>Win ${r?pc(r.w):'–'}</span><span>Tie ${r?pc(r.t):'–'}</span><span>Lose ${r?pc(r.l):'–'}</span></div></div>`}).join('');
+  return `<div class="hpt wp">${rows}</div>`;
+}
 function showHandProbs(){
   const me=P[0];
   if(!me.hand.length||me.out)return;
   leaveOpen=true;
   const cur=board.length>=3?catOf(best([...me.hand,...board]).s):-1;
+  const nOpp=P.filter(q=>!q.human&&inHand(q)).length;
   let body,note='';
+  if(hpTab==='win'){
+    body=winHTML();
+    note=board.length>=3&&nOpp?`<p class="hpn">Your chance of winning at each stage against ${nOpp===1?'the 1 opponent':nOpp+' opponents'} still in the hand, assuming random cards (their betting isn’t factored in). ${nOpp===1?'Exact: every possible opponent hand and runout.':'Based on 20,000 simulated deals.'}</p>`:'';
+  }else{
   if(board.length===3||board.length===4){
     const r=handProbs(),f=v=>v==null?'<span class="na">–</span>':v===0?'<span class="z">0%</span>':`<span>${(v*100).toFixed(1)}%</span>`;
     body=`<div class="hpt"><div class="hpr hd"><span>Hand</span><span>${r.turn?'Turn':''}</span><span>River</span></div>
@@ -1597,7 +1687,12 @@ function showHandProbs(){
   }else if(board.length===5){
     body=`<p>Your final hand is <b>${handName(best([...me.hand,...board]).s)}</b>. All five board cards are out.</p>`;
   }else body=`<p>Your starting hand is <b>${label(me)}</b>. Probabilities appear once the flop is dealt.</p>`;
-  sheetRaw('hprob',`<h2>Hand probabilities</h2>${me.folded?'<p>You folded this hand; this is what it would have made.</p>':''}${body}<button class="st" data-s="stay">Close</button>${note}`);
+  }
+  const tab=(k,l)=>`<button class="${hpTab===k?'sel':''}" data-s="hptab" data-v="${k}">${l}</button>`;
+  const old=sheetKind==='hprob'&&sheetEl.querySelector('.sheet.hps');
+  const inner=`<h2>Your ${me.hand.map(c=>`<span class="${c.s==='h'||c.s==='d'?'rd':''}">${rn(c.r)}${SYM[c.s]}</span>`).join(' ')}</h2>${me.folded?'<p>You folded this hand; this is what it would have done.</p>':''}<div class="hptabs">${tab('win','Win chance')}${tab('types','Hand types')}</div>${body}<button class="st" data-s="stay">Close</button>${note}`;
+  if(old){old.innerHTML='<div class="grab"></div>'+inner;return}   /* update in place: no slide-up replay */
+  sheetRaw('hprob',inner);
   const sh=sheetEl.querySelector('.sheet');if(sh)sh.classList.add('hps');
 }
 function showProfile(i){
@@ -1629,6 +1724,7 @@ function showLeave(){
 function hideLeave(){leaveOpen=false;sheetEl.innerHTML=''}
 sheetEl.addEventListener('click',e=>{
   const t=e.target.closest('[data-s]');if(!t)return;
+  if(t.dataset.s==='hptab'){hpTab=t.dataset.v;return showHandProbs()}
   if(t.dataset.s==='cab'){hideLeave();return renderCab()}
   if(t.dataset.s==='deck'){backId=t.dataset.v;try{localStorage.setItem('bg27poker_deck',backId)}catch(e){}applyDeck();haptic();showDeckPicker();if(phase==='menu')renderMenu();return}
   if(t.dataset.s==='abandon'){hideLeave();clearRun();return renderMenu()}
