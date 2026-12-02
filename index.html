@@ -872,21 +872,15 @@ function best(cs){let b=null;for(const ix of combos(cs.length)){const h=ix.map(i
 const CATN=['High card','Pair','Two pair','Three of a kind','Straight','Flush','Full house','Four of a kind','Straight flush'];
 const catOf=s=>Math.floor(s/15**5);
 let drawMemo={k:'',v:null};
+/* the line shows the best hand type above what you have now with a real (4%+) chance, using the same exact
+   per-type numbers as the Hand probabilities sheet (board-made hands included, so they match) */
 function drawOdds(){
   const me=P[0];if(!me||me.hand.length<2||board.length<3||board.length>4)return null;
   const key=me.hand.map(c=>c.id).join()+'|'+board.map(c=>c.id).join();
   if(drawMemo.k===key)return drawMemo.v;
-  const seen=new Set([...me.hand,...board].map(c=>c.id)),un=DECK.filter(c=>!seen.has(c.id));
-  const cur=catOf(best([...me.hand,...board]).s);
-  const hit=new Array(9).fill(0),hitR=new Array(9).fill(0);
-  /* an improvement only counts if it is not just the board playing for everyone */
-  const add=(arr,extra)=>{const b=[...board,...extra],c=catOf(best([...me.hand,...b]).s);
-    if(c<=cur)return;if(b.length===5&&catOf(score5(b))>=c)return;for(let k=cur+1;k<=c;k++)arr[k]++};
-  for(const x of un)add(hit,[x]);
-  const nN=un.length;let nR=0;
-  if(board.length===3){for(let i=0;i<un.length;i++)for(let j=i+1;j<un.length;j++){add(hitR,[un[i],un[j]]);nR++}}
-  let pick=null;   /* the best hand you have a real chance (4%+) of making */
-  for(let k=8;k>cur;k--){const pr=board.length===3?hitR[k]/nR:hit[k]/nN;if(pr>=.04){pick={name:CATN[k],next:hit[k]/nN,river:pr,outs:hit[k]};break}}
+  const cur=catOf(best([...me.hand,...board]).s),r=handProbs();
+  let pick=null;
+  for(let k=8;k>cur;k--)if(r.river[k]>=.04){pick={name:CATN[k],next:board.length===3?r.turn[k]:r.river[k],river:r.river[k],outs:Math.round(r.river[k]*r.nR)};break}
   drawMemo={k:key,v:pick};return pick;
 }
 function handName(s){
@@ -1134,7 +1128,7 @@ function helpHTML(){
   <li><b>Bet / Raise</b>: put in more. Drag the slider or tap 1 BB, ½ Pot or Pot, then the white arrow to confirm. Slide all the way right to go all-in.</li></ul>
   <h3>Opponent notes</h3><p>Tap any player’s face during a game to see what you’ve seen from them so far: how many hands they play, how often they raise, how often they fold to a bet and whether they’ve been caught bluffing. It also shows the last 5 starting hands they revealed at showdown. The notes start fresh each game.</p>
   <h3>Odds hints</h3><p>Turn them on in Settings (the ⚙ button on the menu screen).</p><ul>
-  <li><b>Draw odds</b>: on the flop and turn, the chance your next cards make a better hand, e.g. <i>Flush: 19% on the turn · 35% by the river</i>. It counts every unseen card, so it is exact for your own cards.</li>
+  <li><b>Draw odds</b>: on the flop and turn, the best hand you could still make and the exact chance of it, e.g. <i>Flush: 19.1% on the turn · 35.0% by the river</i>. The numbers match the Hand probabilities sheet. It counts every unseen card, so it is exact for your own cards.</li>
   <li><b>Hand probabilities</b>: tap your own player box (or the odds line) for the full breakdown: the exact chance your hand finishes as each type, on the turn and by the river.</li></ul>
   <h3>All-ins and side pots</h3><p>If you’re all-in you can only win what you put in from each opponent; extra bets between others go to a side pot. If the pot ties, it’s split.</p>`;
   else if(helpTab==='hands')body=`<h3>Hand rankings</h3><p>Strongest first. Faded cards don’t count towards the hand.</p><div class="hands">${HANDS.map(([a,b,c],k)=>`<div class="hrow"><div class="hhd"><span class="hn2">${k+1}</span><div><b>${a}</b><small>${b}</small></div></div><div class="hcs">${handCards(c)}</div></div>`).join('')}</div>
@@ -1413,7 +1407,7 @@ function controlsHTML(){
   if(mine)status=toCall>0?`Your turn · ${fmt(Math.min(toCall,me.chips))} to call`:'Your turn';
   /* draw odds hint (Settings): chance your hand improves */
   let two=false;
-  if(mine&&oddsOn){const lines=[],d=inHand(me)?drawOdds():null,pc=v=>Math.round(v*100)+'%';
+  if(mine&&oddsOn){const lines=[],d=inHand(me)?drawOdds():null,pc=v=>v===0?'0%':(v*100).toFixed(1)+'%';
     if(d)lines.push(board.length===3
       ?`<span class="po dr" data-a="hp">${d.name}: <b>${pc(d.next)}</b> on the turn · <b>${pc(d.river)}</b> by the river</span>`
       :`<span class="po dr" data-a="hp">${d.name}: <b>${pc(d.next)}</b> on the river · ${d.outs} out${d.outs===1?'':'s'}</span>`);
