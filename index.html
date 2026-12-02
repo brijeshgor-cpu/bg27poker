@@ -282,6 +282,7 @@ html[data-deck="classic"] .card.dsw::after,html:not([data-deck]) .card.dsw::afte
 .acts{display:grid;grid-template-columns:1fr 1.35fr 1fr;gap:8px}
 .acts button{min-height:64px;border-radius:999px;border:2px solid var(--line);background:#18181c;color:#fff;font-weight:600;font-size:17px;padding:0 8px}
 .acts .call{background:#fff;color:#000;border-color:#fff}
+.pill.rbm{margin-top:8px;min-height:52px}
 .acts button.pqd{border-color:var(--go)!important;color:var(--go)!important;background:#12261a!important}
 .status .pq{color:var(--go)}.status .ph{color:#6d6d75;font-size:12.5px}.status .pn{display:block;font-size:12.5px;color:#a1a1a8}
 .acts .fold{color:#ff8a80}
@@ -1074,8 +1075,9 @@ function seatPlayers(ais,chips=START){
   PROF={};
   dealer=Math.floor(Math.random()*P.length);handNo=0;
 }
+let rebuys=0;
 function newGame(){
-  clearTimeout(timer);tour=null;
+  clearTimeout(timer);tour=null;rebuys=0;
   seatPlayers(roster.slice(0,aiCount));
   bucket().games++;saveStats();
   startHand();
@@ -1169,7 +1171,7 @@ function helpHTML(){
   const tab=(k,l)=>`<button data-a="htab" data-v="${k}" class="${helpTab===k?'sel':''}">${l}</button>`;
   let body='';
   if(helpTab==='rules')body=`
-  <h3>The goal</h3><p>Win chips from the AI players. Everyone starts with 1,000. You’re out when you hit zero; you win the game when you hold every chip.</p>
+  <h3>The goal</h3><p>Win chips from the AI players. Everyone starts with 1,000. You’re out when you hit zero; you win the game when you hold every chip. In a single game you can rebuy another 1,000 chips and carry on at the same table (the blinds stay where they are); tournaments have no rebuys.</p>
   <h3>How a hand works</h3><ol>
   <li><b>Blinds.</b> The two players left of the dealer (D) post forced bets: the small and big blind. Blinds start at 10/20 and double every 8 hands in a single game. In tournaments they double every 10 hands; the top bar counts down, and you get a warning 3, 2 and 1 hands before they go up.</li>
   <li><b>Pre-flop.</b> Everyone gets two private cards, then a betting round.</li>
@@ -1242,7 +1244,7 @@ function startHand(){
     if(tour&&was&&p.out&&!p.human&&P[0].chips>0)tour.run.elim++;
     Object.assign(p,{hand:[],folded:false,allIn:false,bet:0,total:0,acted:false,act:'',show:false,won:0,refund:0,best:null,hv:0,hp:0,la:0})}
   if(P[0].out){
-    if(!tour){phase='bust';msg='You’re out of chips';return render()}
+    if(!tour){phase='bust';msg=`You’re out of chips${rebuys?' · rebuys so far: '+rebuys:''}`;return render()}
     const pos=P.filter(p=>!p.out).length+1;
     CAB.rec.mostElim=Math.max(CAB.rec.mostElim,tour.run.elim);tPlayed();CAB.rec.tplayed++;saveCab();postBoard();
     clearRun();phase='bust';msg=`Knocked out in the ${stageName()}`;render();
@@ -1469,6 +1471,7 @@ function controlsHTML(){
     if(!P.some(p=>p.best)||resHidden)return `<div class="msg">${msg}</div>${P.some(p=>p.best)?'<button class="rshow" data-a="resshow">Show results</button>':''}<button class="pill btn" data-a="next">Deal next hand</button>`;
     return `<div class="resov"><div class="resh"><div class="msg">${msg}</div><button class="rx" data-a="reshide" aria-label="Hide results">✕</button></div>${resultsHTML()}</div><button class="pill btn" data-a="next">Deal next hand</button>`;
   }
+  if(phase==='bust'&&!tour)return `<div class="msg">${msg}</div><button class="pill btn" data-a="rebuy">Rebuy ${fmt(START)} chips</button><button class="pill rbm" data-a="menu">Back to menu</button>`;
   if(phase==='bust'||phase==='champ'||phase==='crowned')return `<div class="msg">${msg}</div><button class="pill btn" data-a="menu">Back to menu</button>`;
   if(phase==='tableWon')return `<div class="msg">${msg}</div><button class="pill btn" data-a="nexttable">Go to the ${STG()[tour.table].name}</button>`;
   const mine=phase==='play'&&turn===0;
@@ -1537,7 +1540,7 @@ function render(t,alert){pulse=!!alert;
   const me=P[0];
   const myCards=me.hand.length?me.hand.map(c=>cardHTML(c)).join(''):cardHTML(null,'slot')+cardHTML(null,'slot');
   app.innerHTML=`
-  <div class="top"><button class="bk" data-a="ng" aria-label="Leave the table"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4M11 5l-7 7 7 7"/></svg></button><b>BG27 Poker</b><span>${tour?`${curCity().flag} ${tour.city===VEGAS?stageName()+' · ':''}${fmt(bb/2)}/${fmt(bb)} · ${handsLeft()<=3?`<em class="bw">${handsLeft()===1?'up next hand':'up in '+handsLeft()}</em>`:`up in ${handsLeft()} hands`}`:`Hand ${handNo} · Blinds ${fmt(bb/2)}/${fmt(bb)}`}</span></div>
+  <div class="top"><button class="bk" data-a="ng" aria-label="Leave the table"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4M11 5l-7 7 7 7"/></svg></button><b>BG27 Poker</b><span>${tour?`${curCity().flag} ${tour.city===VEGAS?stageName()+' · ':''}${fmt(bb/2)}/${fmt(bb)} · ${handsLeft()<=3?`<em class="bw">${handsLeft()===1?'up next hand':'up in '+handsLeft()}</em>`:`up in ${handsLeft()} hands`}`:`Hand ${handNo} · Blinds ${fmt(bb/2)}/${fmt(bb)}${rebuys?' · Rebuys '+rebuys:''}`}</span></div>
   <div class="opps${P.length>4?' many':''}" style="grid-template-columns:repeat(${P.length-1},minmax(0,1fr))">${P.slice(1).map((_,k)=>seatHTML(k+1,t)).join('')}</div>
   <div class="table"><div class="pot"><span class="stage">${stage()}</span><div class="pv"><small>Pot</small>${fmt(potTotal())}</div></div>
   <div class="board">${[0,1,2,3,4].map(k=>cardHTML(board[k])).join('')}</div></div>
@@ -1621,6 +1624,7 @@ app.addEventListener('click',e=>{
   if(a==='reshide'){resHidden=true;return render()}
   if(a==='resshow'){resHidden=false;return render()}
   if(a==='menu')return toMenu();
+  if(a==='rebuy'&&phase==='bust'&&!tour){rebuys++;P[0].chips=START;P[0].out=false;phase='play';return startHand()}
   if(a==='nexttable'&&phase==='tableWon'){tour.table++;return startTable()}
   if((a==='fold'||a==='call')&&phase==='play'&&turn>0&&canAct(P[0])){
     const tc=Math.max(0,curBet-P[0].bet);haptic();preNote='';
