@@ -622,17 +622,17 @@ const IQ={
 const IQ_NAMES=Object.keys(IQ);
 const LEGACY={Tight:'Rock',Loose:'Rookie',Balanced:'Professor',Aggressive:'Shark',Pro:'Professor'};
 const styleOf=n=>STYLES.find(y=>y.st===(LEGACY[n]||n))||STYLES[3];
-/* tournaments: three cities, unlocked in order; each has 3 stages with stronger AI and deeper stacks */
+/* tournaments: three cities, unlocked in order; London 1 table, New York 2, Las Vegas 3 */
 const BRZ={c:'#d4893a',bg:'#26180c'},SLV={c:'#c9ccd4',bg:'#1d1e22'},GLD={c:'#f2c23e',bg:'#261f08'};
-const STD_STAGES=[
-  {name:'Qualifier',tier:'beginner',styles:['Rookie','Rock','Ghost','Maniac'],iqs:['Easy','Easy','Normal'],chips:1000,...BRZ},
-  {name:'Semi-final',tier:'advanced',styles:['Professor','Ghost','Maniac','Rock','Shark'],iqs:['Normal','Hard'],chips:1500,...SLV},
-  {name:'Grand Final',tier:'expert',styles:['Shark','Professor','Boss','Ghost'],iqs:['Hard','Expert'],chips:2000,...GLD}];
-/* every city uses the same tournament structure; later cities are only locked until the previous one is won */
+/* every table: random personalities (all different, at most one Boss) and a random mix of difficulty, like a single game */
+const QUAL={name:'Qualifier',tier:'random',styles:null,iqs:null,chips:1000,...BRZ};
+const SEMI={name:'Semi-final',tier:'random',styles:null,iqs:null,chips:1500,...SLV};
+const FINAL={name:'Grand Final',tier:'random',styles:null,iqs:null,chips:2000,...GLD};
+/* cities grow longer as you go: London is a one-table final, New York two tables, Las Vegas three */
 const CITIES=[
- {id:'london',name:'London',flag:'🇬🇧',every:8,stages:STD_STAGES},
- {id:'newyork',name:'New York',flag:'🇺🇸',every:8,stages:STD_STAGES},
- {id:'paris',name:'Las Vegas',flag:'🎰',every:8,stages:STD_STAGES}
+ {id:'london',name:'London',flag:'🇬🇧',every:8,stages:[FINAL]},
+ {id:'newyork',name:'New York',flag:'🇺🇸',every:8,stages:[QUAL,FINAL]},
+ {id:'paris',name:'Las Vegas',flag:'🎰',every:8,stages:[QUAL,SEMI,FINAL]}
 ];
 let cityIdx=0,unlocked=1;
 try{unlocked=Math.min(3,Math.max(1,+localStorage.getItem('bg27poker_cities')||1))}catch(e){}
@@ -649,7 +649,7 @@ function bracketHTML(done,live,compact){
   const rows=STG().map((g,k)=>{
     const st=k<done?`<span class="bst ok">${TICK} Cleared</span>`:(k===done&&!live)||k===live-1?`<span class="bst un">${live===k+1?'Playing':'Unlocked'}</span>`:`<span class="bst lk">${LOCK}</span>`;
     return `<div class="brow${k<done?' cl':''}"><div class="bic" style="color:${g.c};background:${g.bg}">${TROPHY}</div>
-      ${compact?`<div class="btx"><b>Table ${k+1} — ${g.name}</b><span>5 ${g.tier} AI · ${fmt(g.chips)} chips</span></div>${st}`:`<div class="btx"><b>Table ${k+1} — ${g.name}</b><span>5 ${g.tier} AI opponents</span><span>Starting chips: ${fmt(g.chips)}</span>${st.includes('lk')?'':st}</div>${st.includes('lk')?st:'<span></span>'}`}</div><div class="barr">${DOWN}</div>`;
+      ${compact?`<div class="btx"><b>Table ${k+1} — ${g.name}</b><span>5 AI, mixed levels · ${fmt(g.chips)} chips</span></div>${st}`:`<div class="btx"><b>Table ${k+1} — ${g.name}</b><span>5 AI opponents, mixed levels</span><span>Starting chips: ${fmt(g.chips)}</span>${st.includes('lk')?'':st}</div>${st.includes('lk')?st:'<span></span>'}`}</div><div class="barr">${DOWN}</div>`;
   }).join('');
   const won=done>=STG().length;
   return `<div class="brk">${rows}<div class="bchamp${won?' won':''}"><div class="bcr">${CROWN}</div><b>Tournament Champion</b><span>${won?'Championship trophy unlocked':'Win the Grand Final to unlock the trophy'}</span></div></div>`;
@@ -932,7 +932,6 @@ function aiAct(i){
 
 /* ---- game flow ---- */
 let mode='single',tour=null;
-const TABLES=3;
 const cityCards=()=>`<div class="cities">${CITIES.map((c,k)=>{const lk=k>=unlocked,w=((ST.tour.cities||{})[c.id]||{}).won||0;
   return `<button data-a="city" data-v="${k}" class="city${k===cityIdx?' sel':''}${lk?' lk':''}"><span class="fl">${c.flag}</span><b>${c.name}</b><small>${lk?LOCK+' Locked':w?'👑 Won ×'+w:'Open'}</small></button>`}).join('')}</div>`;
 function seatPlayers(ais,chips=START){
@@ -953,7 +952,7 @@ function newGame(){
   bucket().games++;saveStats();
   startHand();
 }
-/* tournament: win TABLES tables in a row; each table has 2–5 random AI players with random styles; fresh 1,000 stacks per table */
+/* tournament: win every table of the city in a row; each table has 2–5 random AI players with random styles; fresh 1,000 stacks per table */
 function startTournament(){
   clearTimeout(timer);
   tour={table:1,city:cityIdx,used:[],run:{hands:0,won:0,elim:0,bigPot:0,bestHand:0,tables:0}};
@@ -975,7 +974,11 @@ function saveRun(pending){
   const snap={tour,dealer,handNo,pending:!!pending,P:P.map(p=>({name:p.name,av:p.av,st:p.st,iq:p.iq,human:!!p.human,chips:p.chips,out:!!p.out}))};
   try{localStorage.setItem(RUNKEY,JSON.stringify(snap))}catch(e){}
 }
-function loadRun(){try{return JSON.parse(localStorage.getItem(RUNKEY)||'null')}catch(e){return null}}
+function loadRun(){let r=null;try{r=JSON.parse(localStorage.getItem(RUNKEY)||'null')}catch(e){return null}
+  /* a run saved under an older tournament layout can't continue (e.g. London table 2 no longer exists) */
+  if(r){const c=r.tour&&CITIES[r.tour.city],n=c?c.stages.length:0;
+    if(!c||r.tour.table>n||(r.pending&&r.tour.table>=n)){clearRun();return null}}
+  return r}
 function clearRun(){try{localStorage.removeItem(RUNKEY)}catch(e){}}
 function resumeRun(){
   const r=loadRun();if(!r)return;
@@ -990,7 +993,7 @@ const ord=n=>n+(['th','st','nd','rd'][(n%100-20)%10]||['th','st','nd','rd'][n%10
 function summaryHTML(pos){
   const r=tour.run;
   const t=(v,l)=>`<div class="smt"><b>${v}</b><span>${l}</span></div>`;
-  return `<div class="sumg">${t(pos,'Finishing position')}${t(fmt(r.hands),'Hands played')}${t(fmt(r.elim),'Opponents eliminated')}${t(r.tables+' / '+TABLES,'Tables cleared')}${t(pc(r.won,r.hands)+'%','Hands won')}${t(fmt(r.bigPot),'Biggest pot')}</div>
+  return `<div class="sumg">${t(pos,'Finishing position')}${t(fmt(r.hands),'Hands played')}${t(fmt(r.elim),'Opponents eliminated')}${t(r.tables+' / '+STG().length,'Tables cleared')}${t(pc(r.won,r.hands)+'%','Hands won')}${t(fmt(r.bigPot),'Biggest pot')}</div>
   <div class="sumh">Best hand: <b>${r.bestHand?handName(r.bestHand):'–'}</b></div>`;
 }
 function showNextSheet(){
@@ -1059,7 +1062,7 @@ function helpHTML(){
   else body=`<h3>AI personalities</h3><p>Every opponent has a hidden personality (how they like to play) and a hidden intelligence level (how well they play it). Nobody is labelled: work out who’s who from how they play. Tap any opponent at the table to see the stats you’ve gathered on them.</p>
   ${STYLES.map(s=>`<div class="type"><span class="tag">${s.tag}</span><b>The ${s.st}</b><p>${s.d}</p><p class="beat">How to beat them: ${s.b}</p></div>`).join('')}
   <h3>Intelligence levels</h3><div class="iqt">${IQ_NAMES.map(k=>`<div><b>${k}</b><span>${IQ[k].d}</span></div>`).join('')}</div>
-  <p>In single games the table is a random mix centred on Normal: mostly Normal players, with some Easy, some Hard and the occasional Expert. In tournaments it rises through the rounds: Easy in the Qualifier, Normal to Hard in the Semi-final, Hard to Expert in the Grand Final, and the Boss is always Legendary.</p>
+  <p>In single games the table is a random mix centred on Normal: mostly Normal players, with some Easy, some Hard and the occasional Expert. Tournament tables use the same random mix, so any table can have a tough opponent. The Boss is never below Hard.</p>
   <h3>They learn how you play</h3><p>Opponents keep a profile of every player at the table: how many hands you play, how often you bet and raise, how often you fold to a bet, and how many bluffs you’ve been caught with. Smarter opponents use it. Bluff a lot and they call you down more; fold too often and they bet at you more. They also mix up their own play, so they’re never completely predictable.</p>
   <h3>Fair play</h3><p>AI players never see your cards, each other’s cards or the cards still to come. Higher difficulty only means better decisions; the deck is always shuffled fairly.</p>`;
   return `<div class="help" role="dialog" aria-label="Help"><div class="in"><header><h2>Help</h2><button class="mbtn" data-a="hclose" aria-label="Close help">✕</button></header>
@@ -1085,7 +1088,7 @@ function renderMenu(){
   <div class="fsec"><label class="flab" for="nm">Player name</label><input id="nm" class="nmin" maxlength="16" autocomplete="off" placeholder="Your name" value="${esc(myName==='You'?'':myName)}"></div>
   <div class="fsec"><div class="flab">Game mode</div><div class="mcards" role="group" aria-label="Game mode">
     <button class="mcard${mode==='single'?' sel':''}" data-a="mode" data-v="single" aria-pressed="${mode==='single'}">${ICON_CHIPS}<b>Single game</b><span>Quick table</span></button>
-    <button class="mcard${mode==='tour'?' sel':''}" data-a="mode" data-v="tour" aria-pressed="${mode==='tour'}">${ICON_TROPHY}<b>Tournament</b><span>Three-table challenge</span></button></div></div>
+    <button class="mcard${mode==='tour'?' sel':''}" data-a="mode" data-v="tour" aria-pressed="${mode==='tour'}">${ICON_TROPHY}<b>Tournament</b><span>City championships</span></button></div></div>
   ${mode==='tour'&&run?resume:mode==='tour'?`${cityCards()}<div class="tinfo"><h3>${curCity().flag} BG27 ${curCity().name} Championship</h3>
     ${cityIdx>=unlocked?`<p class="lkmsg">${LOCK} Win the ${CITIES[cityIdx-1].name} Championship to unlock ${curCity().name}.</p>`:''}${bracketHTML(cityIdx>=unlocked?-1:0,0,1)}
     <p class="rec">${curCity().name} wins: <b>${fmt(((ST.tour.cities||{})[curCity().id]||{}).won||0)}</b> of ${fmt(((ST.tour.cities||{})[curCity().id]||{}).played||0)}</p></div>`:`
@@ -1113,12 +1116,12 @@ function startHand(){
   if(P.filter(p=>!p.out).length<2){
     if(!tour){bucket().gw++;saveStats();phase='champ';msg='You took every chip on the table';return render()}
     ST.tour.tables++;tour.run.tables++;CAB.rec.tables++;saveCab();
-    if(tour.table>=TABLES){
+    if(tour.table>=STG().length){
       ST.tour.won++;cityStat().won++;saveStats();clearRun();cabWin();
       const c=CITIES[tour.city],nx=CITIES[tour.city+1];let unl='';
       if(nx&&unlocked<tour.city+2){unlocked=tour.city+2;cityIdx=tour.city+1;try{localStorage.setItem('bg27poker_cities',unlocked)}catch(e){}unl=`<div class="unl">🔓 <b>${nx.flag} ${nx.name}</b> is now unlocked!</div>`}
       phase='crowned';msg=`👑 ${c.name} Champion!`;render();
-      sheetRaw('crown',`<div class="em">🏆</div><h2>${c.flag} ${c.name} Champion!</h2><p>You won the ${c.name} Grand Final. The trophy is now in your cabinet.</p>${unl}${summaryHTML('1st of '+(1+tour.used.length))}${bracketHTML(3,0)}
+      sheetRaw('crown',`<div class="em">🏆</div><h2>${c.flag} ${c.name} Champion!</h2><p>You won the ${c.name} Grand Final. The trophy is now in your cabinet.</p>${unl}${summaryHTML('1st of '+(1+tour.used.length))}${bracketHTML(STG().length,0)}
         <button class="lv" data-s="cab">See trophy cabinet</button><button class="st" data-s="yes">Back to menu</button>`);
       return;
     }
@@ -1549,7 +1552,7 @@ const Q={
   hands:'Hands you were dealt into, and how many you won (including split pots).',
   games:'A game is won when you take every chip on the table.',
   rec:'Your best moments so far.',
-  tour:'Win the Qualifier, Semi-final and Grand Final in a row to be crowned champion. Winning London unlocks New York; winning New York unlocks Las Vegas. Below: championships won out of those played in each city. Tables cleared counts every table you’ve won in a tournament.'
+  tour:'London is a one-table Grand Final; New York adds a Qualifier; Las Vegas is Qualifier, Semi-final and Grand Final. Win every table in a row to be crowned champion. Every table has random personalities and a random mix of difficulty. Winning London unlocks New York; winning New York unlocks Las Vegas. Below: championships won out of those played in each city. Tables cleared counts every table you’ve won in a tournament.'
 };
 function card(key,title,body){
   return `<section class="sc"><h4>${title}<button class="q" data-a="sq" data-v="${key}" aria-label="What is this?">?</button></h4>${statQ===key?`<p class="qa">${Q[key]}</p>`:''}${body}</section>`;
