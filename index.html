@@ -629,7 +629,7 @@ const STD_STAGES=[
 const CITIES=[
  {id:'london',name:'London',flag:'🇬🇧',every:8,stages:STD_STAGES},
  {id:'newyork',name:'New York',flag:'🇺🇸',every:8,stages:STD_STAGES},
- {id:'paris',name:'Paris',flag:'🇫🇷',every:8,stages:STD_STAGES}
+ {id:'paris',name:'Las Vegas',flag:'🎰',every:8,stages:STD_STAGES}
 ];
 let cityIdx=0,unlocked=1;
 try{unlocked=Math.min(3,Math.max(1,+localStorage.getItem('bg27poker_cities')||1))}catch(e){}
@@ -1500,7 +1500,7 @@ const Q={
   hands:'Hands you were dealt into, and how many you won (including split pots).',
   games:'A game is won when you take every chip on the table.',
   rec:'Your best moments so far.',
-  tour:'Win the Qualifier, Semi-final and Grand Final in a row to be crowned champion. Winning London unlocks New York; winning New York unlocks Paris. Below: championships won out of those played in each city. Tables cleared counts every table you’ve won in a tournament.'
+  tour:'Win the Qualifier, Semi-final and Grand Final in a row to be crowned champion. Winning London unlocks New York; winning New York unlocks Las Vegas. Below: championships won out of those played in each city. Tables cleared counts every table you’ve won in a tournament.'
 };
 function card(key,title,body){
   return `<section class="sc"><h4>${title}<button class="q" data-a="sq" data-v="${key}" aria-label="What is this?">?</button></h4>${statQ===key?`<p class="qa">${Q[key]}</p>`:''}${body}</section>`;
