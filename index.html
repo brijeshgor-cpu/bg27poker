@@ -866,7 +866,7 @@ function chime(){
     });
   }catch(e){}
 }
-let toastT=null;
+let toastT=null,popT=null;
 function alertTurn(){
   const me=P[0],toCall=Math.max(0,curBet-me.bet);
   chime();
@@ -874,8 +874,14 @@ function alertTurn(){
   hLast=0;haptic();setTimeout(()=>{hLast=0;haptic()},140);
   if(sheetEl.innerHTML)return;
   /* the "Your turn" line itself grows for about a second, then settles back */
-  const st=app.querySelector('.status.mine');
-  if(st){st.classList.remove('pop');void st.offsetWidth;st.classList.add('pop')}
+  /* only the words "Your turn" grow: if the line is showing odds or your hand, it briefly shows
+     "Your turn" instead, grows and settles, then the odds line comes back */
+  const st=app.querySelector('.status');if(!st)return;
+  const txt=toCall>0?`Your turn · ${fmt(Math.min(toCall,me.chips))} to call`:'Your turn';
+  const keep=st.innerHTML,keepCls=st.className,swap=!/^Your turn/.test(st.textContent.trim());
+  if(swap){st.className='status mine';st.textContent=txt}
+  st.classList.remove('pop');void st.offsetWidth;st.classList.add('pop');
+  clearTimeout(popT);popT=setTimeout(()=>{st.classList.remove('pop');if(swap&&st.isConnected&&turn===0){st.className=keepCls;st.innerHTML=keep}},1150);
   const a=app.querySelector('.acts');
   if(a){const r=a.getBoundingClientRect();if(r.bottom>innerHeight||r.top<0)a.scrollIntoView({block:'center',behavior:'smooth'})}
 }
