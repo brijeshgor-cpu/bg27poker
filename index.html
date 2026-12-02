@@ -445,6 +445,17 @@ html[data-deck="classic"] .card.dsw::after,html:not([data-deck]) .card.dsw::afte
 .pfs>div:not(.pfh){display:grid;grid-template-columns:1fr auto;column-gap:10px;padding:7px 0;border-top:1px solid #26262b}
 .pfs span{font-size:15px;color:#fff}.pfs b{font-size:16px;font-variant-numeric:tabular-nums;color:var(--go)}
 .pfs small{grid-column:1/-1;font-size:11.5px;color:#8e8e96}
+.hpt{background:#18181c;border-radius:20px;padding:14px 16px 6px;margin:0 0 12px;text-align:left}
+.hpr{display:grid;grid-template-columns:minmax(0,1fr) 64px 64px;align-items:baseline;column-gap:6px;padding:9px 0 0}
+.hpr.hd{padding:0 0 2px;font-size:13px;color:#8e8e96}.hpr.hd span{text-align:right;color:#8e8e96;font-size:13px}.hpr.hd span:first-child{text-align:left}
+.hpr b{font-weight:400;font-size:16px;color:#fff}
+.hpr span{text-align:right;font-size:17px;color:var(--lime);font-variant-numeric:tabular-nums}
+.hpr span.z{color:#55555c}.hpr span.na{color:#55555c;font-size:14px}
+.hpr.cur b::after{content:"now";margin-left:8px;font-size:11px;color:#000;background:var(--go);border-radius:999px;padding:1px 7px;vertical-align:2px}
+.hpb{grid-column:1/-1;height:5px;border-radius:3px;background:#2a2a2f;margin:9px 0 0;overflow:hidden}
+.hpb i{display:block;height:100%;background:var(--lime);border-radius:3px}
+.hpn{font-size:12.5px!important;color:#8e8e96!important;line-height:1.45!important;margin:0 0 16px!important}
+.po.dr{cursor:pointer}.po.dr::after{content:" ›";color:#8e8e96}
 .pfs>div.shr{grid-template-columns:auto 1fr auto;align-items:center}
 .shc{display:flex;gap:3px}
 .shc .hc{width:30px;border-radius:6px;padding:3px 4px}
@@ -1123,7 +1134,8 @@ function helpHTML(){
   <li><b>Bet / Raise</b>: put in more. Drag the slider or tap 1 BB, ½ Pot or Pot, then the white arrow to confirm. Slide all the way right to go all-in.</li></ul>
   <h3>Opponent notes</h3><p>Tap any player’s face during a game to see what you’ve seen from them so far: how many hands they play, how often they raise, how often they fold to a bet and whether they’ve been caught bluffing. It also shows the last 5 starting hands they revealed at showdown. The notes start fresh each game.</p>
   <h3>Odds hints</h3><p>Turn them on in Settings (the ⚙ button on the menu screen).</p><ul>
-  <li><b>Draw odds</b>: on the flop and turn, the chance your next cards make a better hand, e.g. <i>Flush: 19% on the turn · 35% by the river</i>. It counts every unseen card, so it is exact for your own cards.</li></ul>
+  <li><b>Draw odds</b>: on the flop and turn, the chance your next cards make a better hand, e.g. <i>Flush: 19% on the turn · 35% by the river</i>. It counts every unseen card, so it is exact for your own cards.</li>
+  <li><b>Hand probabilities</b>: tap your own player box (or the odds line) for the full breakdown: the exact chance your hand finishes as each type, on the turn and by the river.</li></ul>
   <h3>All-ins and side pots</h3><p>If you’re all-in you can only win what you put in from each opponent; extra bets between others go to a side pot. If the pot ties, it’s split.</p>`;
   else if(helpTab==='hands')body=`<h3>Hand rankings</h3><p>Strongest first. Faded cards don’t count towards the hand.</p><div class="hands">${HANDS.map(([a,b,c],k)=>`<div class="hrow"><div class="hhd"><span class="hn2">${k+1}</span><div><b>${a}</b><small>${b}</small></div></div><div class="hcs">${handCards(c)}</div></div>`).join('')}</div>
   <p>The winning five cards are outlined in green at showdown, and your current best hand shows under your chips.</p>`;
@@ -1403,8 +1415,8 @@ function controlsHTML(){
   let two=false;
   if(mine&&oddsOn){const lines=[],d=inHand(me)?drawOdds():null,pc=v=>Math.round(v*100)+'%';
     if(d)lines.push(board.length===3
-      ?`<span class="po dr">${d.name}: <b>${pc(d.next)}</b> on the turn · <b>${pc(d.river)}</b> by the river</span>`
-      :`<span class="po dr">${d.name}: <b>${pc(d.next)}</b> on the river · ${d.outs} out${d.outs===1?'':'s'}</span>`);
+      ?`<span class="po dr" data-a="hp">${d.name}: <b>${pc(d.next)}</b> on the turn · <b>${pc(d.river)}</b> by the river</span>`
+      :`<span class="po dr" data-a="hp">${d.name}: <b>${pc(d.next)}</b> on the river · ${d.outs} out${d.outs===1?'':'s'}</span>`);
     if(lines.length){status=lines.join('');two=lines.length>1}}
   else if(phase==='runout')status='All in — running it out…';
   else if(phase==='play'&&turn>0)status=(me.folded?'You folded · ':'')+P[turn].name+' is thinking…';
@@ -1445,7 +1457,7 @@ function render(t,alert){pulse=!!alert;
   <div class="board">${[0,1,2,3,4].map(k=>cardHTML(board[k])).join('')}</div></div>
   <div class="ctl">${controlsHTML()}</div>
   <div class="me"><div class="hole" style="${me.folded?'opacity:.35':''}">${myCards}</div>
-  <div class="box${turn===0&&phase==='play'?' on':''}${me.won?' win':''}">
+  <div class="box${turn===0&&phase==='play'?' on':''}${me.won?' win':''}" data-a="hp" role="button" tabindex="0" aria-label="Your hand probabilities">
     <div class="hn top">${me.folded?'Folded':label(me)}</div>
     <div class="av">${face(me.av)}${dealer===0?'<b class="d">D</b>':''}${blindTag(0)}</div>
     <div class="nm">${esc(me.name)}</div>
@@ -1517,6 +1529,7 @@ app.addEventListener('click',e=>{
     return;
   }
   if(a==='prof'&&P[+b.dataset.v])return showProfile(+b.dataset.v);
+  if(a==='hp'&&P[0])return showHandProbs();
   if(a==='next'){resHidden=false;return startHand()}
   if(a==='reshide'){resHidden=true;return render()}
   if(a==='resshow'){resHidden=false;return render()}
@@ -1562,6 +1575,32 @@ function sheet(kind,em,title,text,yes,no){
 function sheetRaw(kind,inner){
   sheetKind=kind;{const tt=document.getElementById('toast');if(tt)tt.classList.remove('show')}
   sheetEl.innerHTML=`<div class="ov" data-s="stay"><div class="sheet tall" role="dialog" aria-modal="true"><div class="grab"></div>${inner}</div></div>`;
+}
+/* ---- hand probabilities: exact chance your final hand is each category, over every possible unseen turn/river ---- */
+function handProbs(){
+  const me=P[0],seen=new Set([...me.hand,...board].map(c=>c.id)),un=DECK.filter(c=>!seen.has(c.id));
+  const turn=new Array(9).fill(0),river=new Array(9).fill(0);let nT=0,nR=0;
+  if(board.length===3){
+    for(const x of un){turn[catOf(best([...me.hand,...board,x]).s)]++;nT++}
+    for(let i=0;i<un.length;i++)for(let j=i+1;j<un.length;j++){river[catOf(best([...me.hand,...board,un[i],un[j]]).s)]++;nR++}
+  }else if(board.length===4){for(const x of un){river[catOf(best([...me.hand,...board,x]).s)]++;nR++}}
+  return {turn:nT?turn.map(v=>v/nT):null,river:nR?river.map(v=>v/nR):null,nR};
+}
+function showHandProbs(){
+  const me=P[0];
+  if(!me.hand.length||me.out)return;
+  leaveOpen=true;
+  const cur=board.length>=3?catOf(best([...me.hand,...board]).s):-1;
+  let body;
+  if(board.length===3||board.length===4){
+    const r=handProbs(),f=v=>v==null?'<span class="na">–</span>':v===0?'<span class="z">0%</span>':`<span>${(v*100).toFixed(1)}%</span>`;
+    body=`<div class="hpt"><div class="hpr hd"><span>Hand</span><span>${r.turn?'Turn':''}</span><span>River</span></div>
+      ${CATN.map((n,k)=>`<div class="hpr${k===cur?' cur':''}"><b>${n}</b>${r.turn?f(r.turn[k]):'<span></span>'}${f(r.river[k])}<div class="hpb"><i style="width:${(r.river[k]*100).toFixed(1)}%"></i></div></div>`).join('')}</div>
+      <p class="hpn">Exact chance your best five-card hand ends up as each type, counting every possible ${board.length===3?'turn and river ('+fmt(r.nR)+' combinations)':'river card'} from the cards you can’t see. Each column adds up to 100%. Hands made on the board count too, even when everyone shares them.</p>`;
+  }else if(board.length===5){
+    body=`<p>Your final hand is <b>${handName(best([...me.hand,...board]).s)}</b>. All five board cards are out.</p>`;
+  }else body=`<p>Your starting hand is <b>${label(me)}</b>. Probabilities appear once the flop is dealt.</p>`;
+  sheetRaw('hprob',`<h2>Hand probabilities</h2>${me.folded?'<p>You folded this hand; this is what it would have made.</p>':''}${body}<button class="st" data-s="stay">Close</button>`);
 }
 function showProfile(i){
   const p=P[i],c=profOf(p).raw;
