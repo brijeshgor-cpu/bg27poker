@@ -44,9 +44,27 @@ button:focus-visible{outline:2px solid var(--go);outline-offset:3px}
 .tinfo p{margin:12px 0 0;color:#c9c9cf;font-size:15px;line-height:1.5}
 .tinfo .rec{color:var(--mute);font-size:14px}
 .tinfo h3{margin:2px 0 14px;font-size:22px}
-.cities{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;scrollbar-width:none;margin:0 -2px;padding:0 2px}
-.cities::-webkit-scrollbar{display:none}
-.cities .city{flex:0 0 calc((100% - 16px) / 3.4);scroll-snap-align:start}
+.cgrid{display:flex;flex-direction:column;gap:6px}
+.cprog{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--mute);padding:0 4px}
+.cprog b{color:#fff;font-weight:600;white-space:nowrap}
+.cprog i{flex:1;height:5px;border-radius:3px;background:#2a2a2f;overflow:hidden;display:block}
+.cprog i::after{content:"";display:block;height:100%;width:var(--w);background:#f2c23e;border-radius:3px}
+.cities{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.cities .city{min-height:0;padding:8px 2px 7px;border-radius:16px;gap:2px;position:relative;justify-content:center}
+.cities .city b{font-size:min(11.5px,2.9vw);letter-spacing:-.01em;line-height:1.15;white-space:normal;text-align:center;overflow-wrap:normal;word-break:keep-all}
+.cities .city .fl{font-size:clamp(20px,3.4dvh,28px)}
+.city .cw{position:absolute;top:3px;right:4px;font-size:11px;line-height:1}
+.city.won{border-color:rgba(242,194,62,.45)}
+.city.vg{flex-direction:row;justify-content:flex-start;gap:12px;padding:8px 14px;border-radius:16px;min-height:0;text-align:left}
+.city.vg .fl{font-size:clamp(22px,3.6dvh,30px)}
+.city.vg div{display:flex;flex-direction:column;min-width:0;flex:1}
+.city.vg b{font-size:15px}
+.city.vg small{font-size:12px}
+.city.vg .vs{margin-left:auto;font-size:12.5px;color:#a1a1a8;display:flex;align-items:center;gap:4px;white-space:nowrap}
+.city.vg .vs svg{width:14px;height:14px}
+.city.vg:not(.lk){border-color:rgba(242,194,62,.5);background:linear-gradient(90deg,#241d08,#18181c)}
+.city.vg:not(.lk) .vs{color:#f2c23e}
+.city.vg.sel{border-color:var(--go)}
 .city{border:2px solid var(--line);background:#18181c;border-radius:20px;padding:12px 6px;color:#fff;display:flex;flex-direction:column;align-items:center;gap:3px;min-height:104px}
 .city .fl{font-size:30px;line-height:1.1}
 .city b{font-size:15px;font-weight:600;white-space:nowrap}
@@ -448,10 +466,8 @@ html[data-deck="classic"] .card.dsw::after,html:not([data-deck]) .card.dsw::afte
 .menuf .ai span:first-child{font-size:clamp(22px,4dvh,34px)}
 .menuf .ai b{font-size:12.5px;max-width:100%}
 .menuf .ai small{font-size:10.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-.menuf .cities{flex:none;gap:6px}
-.menuf .city{min-height:0;padding:clamp(5px,1dvh,12px) 4px;border-radius:16px;gap:0}
-.menuf .city .fl{font-size:clamp(18px,3.2dvh,30px)}
-.menuf .city b{font-size:13.5px}.menuf .city small{font-size:11px}
+.menuf .cgrid{flex:none}
+.menuf .cities .city{padding:clamp(4px,.8dvh,8px) 2px}
 .menuf .tinfo{flex:none;padding:clamp(8px,1.6dvh,16px) 14px;border-radius:20px}
 .menuf .tinfo h3{font-size:clamp(15px,2.3dvh,20px);margin:0 0 clamp(6px,1.2dvh,12px)}
 .menuf .tinfo p{margin-top:clamp(6px,1dvh,10px);font-size:13.5px;line-height:1.4}
@@ -946,8 +962,14 @@ function aiAct(i){
 
 /* ---- game flow ---- */
 let mode='single',tour=null;
-const cityCards=()=>`<div class="cities">${CITIES.map((c,k)=>{const lk=isLocked(k),w=((ST.tour.cities||{})[c.id]||{}).won||0;
-  return `<button data-a="city" data-v="${k}" class="city${k===cityIdx?' sel':''}${lk?' lk':''}"><span class="fl">${c.flag}</span><b>${c.name}</b><small>${lk?LOCK+' '+singlesWon()+'/'+SINGLES.length:w?'👑 Won ×'+w:'Open'}</small></button>`}).join('')}</div>`;
+const cityCards=()=>{
+  const won=singlesWon(),n=SINGLES.length,lk=isLocked(VEGAS),v=CITIES[VEGAS],vw=((ST.tour.cities||{})[v.id]||{}).won||0;
+  const tiles=SINGLES.map((c,k)=>{const w=cityWon(c);
+    return `<button data-a="city" data-v="${k}" class="city${k===cityIdx?' sel':''}${w?' won':''}" aria-label="${c.name}${w?', won':''}"><span class="fl">${c.flag}</span><b>${c.name}</b>${w?'<span class="cw">👑</span>':''}</button>`}).join('');
+  return `<div class="cgrid"><div class="cprog"><b>${won} / ${n} cities won</b><i style="--w:${n?won/n*100:0}%"></i></div>
+  <div class="cities">${tiles}</div>
+  <button data-a="city" data-v="${VEGAS}" class="city vg${VEGAS===cityIdx?' sel':''}${lk?' lk':''}"><span class="fl">${v.flag}</span><div><b>${v.name}</b><small>3-table championship</small></div><span class="vs">${lk?LOCK+' Win all '+n:vw?'👑 Won ×'+vw:'Unlocked'}</span></button></div>`;
+};
 function seatPlayers(ais,chips=START){
   myName=(myName||'').trim().slice(0,16)||'You';
   try{localStorage.setItem('bg27poker_name',myName==='You'?'':myName);localStorage.setItem('bg27poker_ais',aiCount)}catch(e){}
@@ -1111,9 +1133,6 @@ function renderMenu(){
   <div class="seg">${[1,2,3,4,5].map(n=>`<button data-a="cnt" data-v="${n}" class="${aiCount===n?'sel':''}" aria-label="${n} AI opponent${n>1?'s':''}${n===1?' (heads-up)':''}">${n}</button>`).join('')}</div>
   <div class="roster" style="grid-template-columns:repeat(${aiCount},minmax(0,1fr))">${roster.slice(0,aiCount).map(a=>`<div class="ai"><span>${face(a.av)}</span><b>${a.name}</b></div>`).join('')}</div></div>`}
   ${mode==='tour'&&run?'':mode==='tour'&&isLocked(cityIdx)?`<button class="pill" disabled>Locked</button>`:`<button class="pill btn" data-a="start">${mode==='tour'?'Start '+curCity().name+' tournament':'Start game'}</button>`}</div>${helpOpen?helpHTML():''}`;
-  /* keep the chosen city in view in the swipeable row */
-  const row=app.querySelector&&app.querySelector('.cities'),sc=row&&row.querySelector('.city.sel');
-  if(row&&sc)row.scrollLeft=Math.max(0,sc.offsetLeft-row.offsetLeft-row.clientWidth/2+sc.offsetWidth/2);
 }
 function put(p,a){a=Math.min(a,p.chips);p.chips-=a;p.bet+=a;p.total+=a;if(p.chips===0)p.allIn=true}
 function startHand(){
