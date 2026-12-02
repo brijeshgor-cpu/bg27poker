@@ -1,7 +1,7 @@
 /* BG27 Poker offline support.
    - The game page: network first (so updates arrive), falling back to the saved copy when offline.
    - Faces (Microsoft Fluent emoji) and the logo font: saved the first time they load, then served from the phone. */
-const V='bg27poker-v1';
+const V='bg27poker-v2';
 const SHELL=['./','./index.html'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
