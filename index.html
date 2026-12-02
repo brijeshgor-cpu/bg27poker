@@ -772,7 +772,7 @@ function showDeckPicker(){
 /* ---- your-turn alert: chime + vibration + banner + glowing buttons ---- */
 let AC=null,sndOn=true;
 try{sndOn=localStorage.getItem('bg27poker_snd')!=='0'}catch(e){}
-let oddsOn=false;try{oddsOn=localStorage.getItem('bg27poker_odds')==='1'}catch(e){}
+let oddsOn=true;try{oddsOn=localStorage.getItem('bg27poker_odds')!=='0'}catch(e){}
 function unlockAudio(){
   try{if(!AC){const A=window.AudioContext||window.webkitAudioContext;if(A)AC=new A()}if(AC&&AC.state==='suspended')AC.resume()}catch(e){}
 }
