@@ -749,6 +749,7 @@ function alertTurn(){
   try{if(navigator.vibrate)navigator.vibrate([30,70,30])}catch(e){}
   hLast=0;haptic();setTimeout(()=>{hLast=0;haptic()},140);
   const el=document.getElementById('toast');
+  if(sheetEl.innerHTML)return;
   /* sit just below the board cards, in page coordinates so it stays put if the page scrolls */
   const st=app.querySelector('.status')||app.querySelector('.board');
   if(st){const r=st.getBoundingClientRect();el.style.top=(r.top+window.scrollY+r.height/2-19)+'px'}
@@ -1047,6 +1048,7 @@ function helpHTML(){
   <li><b>Check</b>: pass when there’s no bet to match.</li>
   <li><b>Call</b>: match the current bet.</li>
   <li><b>Bet / Raise</b>: put in more. Drag the slider or tap 1 BB, ½ Pot or Pot, then the white arrow to confirm. Slide all the way right to go all-in.</li></ul>
+  <h3>Opponent notes</h3><p>Tap any player’s face during a game to see what you’ve seen from them so far: how many hands they play, how often they raise, how often they fold to a bet and whether they’ve been caught bluffing. The notes start fresh each game.</p>
   <h3>Odds hints</h3><p>Turn them on in Settings (the ⚙ button on the menu screen).</p><ul>
   <li><b>Draw odds</b>: on the flop and turn, the chance your next cards make a better hand, e.g. <i>Flush: 19% on the turn · 35% by the river</i>. It counts every unseen card, so it is exact for your own cards.</li>
   <li><b>Pot odds</b>: when you face a bet, how often you need to win for calling to pay off. Call 50 into a pot of 150 and you need to win 25% of the time.</li></ul>
@@ -1138,6 +1140,12 @@ function startHand(){
   HS={vpip:false,pfr:false};aggIdx=-1;
   for(const q of P)if(!q.out){profOf(q).raw.h++;if(q.adapt&&handNo%5===1)q.gear=[-.15,0,.2][Math.floor(Math.random()*3)]}
   phase='play';turn=-1;dealAnim=true;render();
+  /* one-time tip so people discover opponent notes */
+  try{if(!localStorage.getItem('bg27poker_tipnotes')){localStorage.setItem('bg27poker_tipnotes','1');
+    const el=document.getElementById('toast'),st=app.querySelector('.status')||app.querySelector('.board');
+    if(el&&st){const r=st.getBoundingClientRect();el.style.top=(r.top+window.scrollY+r.height/2-19)+'px';
+      el.textContent='Tip: tap a player to see your notes';el.classList.add('show');
+      clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('show'),3200)}}}catch(e){}
   const dealMs=reduceMotion()?0:P.filter(p=>!p.out).length*2*DEAL_STEP+DEAL_DUR+60;
   timer=setTimeout(()=>proceed(bbI),dealMs);
 }
@@ -1462,27 +1470,29 @@ app.addEventListener('touchend',e=>{if(e.target.id==='rg')haptic()});
 const sheetEl=document.getElementById('sheet');
 let sheetKind='';
 function sheet(kind,em,title,text,yes,no){
-  sheetKind=kind;
+  sheetKind=kind;{const tt=document.getElementById('toast');if(tt)tt.classList.remove('show')}
   sheetEl.innerHTML=`<div class="ov" data-s="stay"><div class="sheet" role="dialog" aria-modal="true" aria-label="${title}">
     <div class="grab"></div><div class="em">${em}</div><h2>${title}</h2><p>${text}</p>
     <button class="lv" data-s="yes">${yes}</button><button class="st" data-s="stay">${no}</button></div></div>`;
 }
 function sheetRaw(kind,inner){
-  sheetKind=kind;
+  sheetKind=kind;{const tt=document.getElementById('toast');if(tt)tt.classList.remove('show')}
   sheetEl.innerHTML=`<div class="ov" data-s="stay"><div class="sheet tall" role="dialog" aria-modal="true"><div class="grab"></div>${inner}</div></div>`;
 }
 function showProfile(i){
   const p=P[i],c=profOf(p).raw;
   const pct=(a,b)=>b?Math.round(a/b*100)+'%':'–';
+  const of=(a,b)=>b?`${a} of ${b}`:'–',pc=(a,b,t)=>b?`${pct(a,b)} · ${t}`:t;
   const row=(l,v,n)=>`<div><span>${l}</span><b>${v}</b>${n?`<small>${n}</small>`:''}</div>`;
   leaveOpen=true;
   sheetRaw('prof',`<div class="em" style="font-size:72px;display:flex;justify-content:center">${face(p.av)}</div><h2>${p.name}</h2>
     <p>Your notes on how ${p.name} has played so far. Watch the numbers build up to work out their style.</p>
     <div class="pfs"><div class="pfh">What you’ve seen this game <small>${c.h} hand${c.h===1?'':'s'}</small></div>
-      ${row('Hands played',pct(c.vp,c.h),'voluntarily put chips in')}
-      ${row('Bets & raises',pct(c.ag,c.ag+c.pa),'of their actions')}
-      ${row('Folds to a bet',pct(c.ftb,c.fb),c.fb?c.ftb+' of '+c.fb:'')}
-      ${row('Bluffs caught',c.sa?c.sb+' of '+c.sa:'–','bet, then showed a weak hand')}</div>
+      ${row('Hands played',of(c.vp,c.h),pc(c.vp,c.h,'put chips in by choice'))}
+      ${row('Raised before the flop',of(c.pf,c.h),pc(c.pf,c.h,'of hands'))}
+      ${row('Bet or raised',of(c.ag,c.ag+c.pa),pc(c.ag,c.ag+c.pa,'of their actions; the rest were calls'))}
+      ${row('Folded to a bet',of(c.ftb,c.fb),pc(c.ftb,c.fb,'when someone bet into them'))}
+      ${row('Caught bluffing',of(c.sb,c.sa),c.sa?'bet big, then showed a weak hand at showdown':'not seen at showdown after betting yet')}</div>
     <button class="st" data-s="stay">Close</button>`);
 }
 function showLeave(){
