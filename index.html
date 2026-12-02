@@ -1324,6 +1324,7 @@ function winUncontested(w){
 }
 function showdown(){
   turn=-1;phase='done';
+  resHidden=!!(P[0]&&P[0].folded);   /* you folded: skip the showdown breakdown (it can still be opened) */
   const live=P.filter(inHand);
   for(const p of live){p.show=true;p.best=best(p.hand.concat(board));
     if(p.la){const c=profOf(p).raw,cat=Math.floor(p.best.s/15**5),t1=Math.floor(p.best.s/15**4)%15;
