@@ -635,7 +635,7 @@ const FINAL={name:'Grand Final',tier:'random',styles:null,iqs:null,chips:2000,..
 const one=()=>[FINAL];
 const CITIES=[
  {id:'london',name:'London',flag:'🇬🇧',every:8,stages:one()},
- {id:'newyork',name:'New York',flag:'🇺🇸',every:8,stages:one()},
+ {id:'amsterdam',name:'Amsterdam',flag:'🇳🇱',every:8,stages:one()},
  {id:'barcelona',name:'Barcelona',flag:'🇪🇸',every:8,stages:one()},
  {id:'goa',name:'Goa',flag:'🇮🇳',every:8,stages:one()},
  {id:'prague',name:'Prague',flag:'🇨🇿',every:8,stages:one()},
@@ -644,7 +644,7 @@ const CITIES=[
  {id:'macau',name:'Macau',flag:'🇲🇴',every:8,stages:one()},
  {id:'manila',name:'Manila',flag:'🇵🇭',every:8,stages:one()},
  {id:'athens',name:'Athens',flag:'🇬🇷',every:8,stages:one()},
- {id:'paris',name:'Las Vegas',flag:'🎰',every:8,stages:[QUAL,SEMI,FINAL]}   /* id kept from an older save format */
+ {id:'paris',name:'Las Vegas',flag:'🇺🇸',every:8,stages:[QUAL,SEMI,FINAL]}   /* id kept from an older save format */
 ];
 const VEGAS=CITIES.length-1,SINGLES=CITIES.slice(0,VEGAS);
 let cityIdx=0;
@@ -1573,7 +1573,7 @@ const Q={
   hands:'Hands you were dealt into, and how many you won (including split pots).',
   games:'A game is won when you take every chip on the table.',
   rec:'Your best moments so far.',
-  tour:'Ten city championships (London, New York, Barcelona, Goa, Prague, Paris, Monte Carlo, Macau, Manila and Athens) are each a single table: knock out all five AI players to win. Win all ten to unlock Las Vegas, a three-table challenge: Qualifier, Semi-final and Grand Final in a row. Every table has random personalities and a random mix of difficulty. Winning London unlocks New York; winning New York unlocks Las Vegas. Below: championships won out of those played in each city. Tables cleared counts every table you’ve won in a tournament.'
+  tour:'Ten city championships (London, Amsterdam, Barcelona, Goa, Prague, Paris, Monte Carlo, Macau, Manila and Athens) are each a single table: knock out all five AI players to win. Win all ten to unlock Las Vegas, a three-table challenge: Qualifier, Semi-final and Grand Final in a row. Every table has random personalities and a random mix of difficulty. Below: championships won out of those played in each city. Tables cleared counts every table you’ve won in a tournament.'
 };
 function card(key,title,body){
   return `<section class="sc"><h4>${title}<button class="q" data-a="sq" data-v="${key}" aria-label="What is this?">?</button></h4>${statQ===key?`<p class="qa">${Q[key]}</p>`:''}${body}</section>`;
