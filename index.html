@@ -820,6 +820,9 @@ let sbIdx=-1,bbIdx=-1,P=[],dealer=0,deck=[],board=[],street=0,curBet=0,minRaise=
 let phase='idle',msg='',timer=null,raiseOpen=false,raiseTo=0,leaveOpen=false,winSet=new Set(),seen=new Set();
 
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+/* the card deck uses the browser's cryptographic random numbers (unbiased, via rejection sampling) and is freshly shuffled from a full 52 every hand */
+const cryptoInt=n=>{try{const lim=Math.floor(4294967296/n)*n,b=new Uint32Array(1);let x;do{crypto.getRandomValues(b);x=b[0]}while(x>=lim);return x%n}catch(e){return Math.floor(Math.random()*n)}};
+const shuffleDeck=a=>{for(let i=a.length-1;i>0;i--){const j=cryptoInt(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
 const nextIdx=(i,f)=>{const n=P.length;for(let k=1;k<=n;k++){const j=(i+k)%n;if(f(P[j]))return j}return -1};
 const inHand=p=>!p.out&&!p.folded;
 const canAct=p=>inHand(p)&&!p.allIn;
@@ -1208,7 +1211,7 @@ function startHand(){
   put(P[sb],bb/2);put(P[bbI],bb);
   P[sb].act='SB';P[bbI].act='BB';sbIdx=sb;bbIdx=bbI;
   curBet=bb;minRaise=bb;raises=0;board=[];street=0;
-  deck=shuffle(DECK.slice());
+  deck=shuffleDeck(DECK.slice());
   for(let k=0;k<2;k++)for(const p of P)if(!p.out)p.hand.push(deck.pop());
   HS={vpip:false,pfr:false};aggIdx=-1;
   for(const q of P)if(!q.out){profOf(q).raw.h++;if(q.adapt&&handNo%5===1)q.gear=[-.15,0,.2][Math.floor(Math.random()*3)]}
