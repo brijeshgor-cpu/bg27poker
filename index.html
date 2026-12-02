@@ -2130,13 +2130,13 @@ function renderCab(){
 }
 /* ---- auto-update: BUILD changes on every deploy. When the phone comes back to the game, or returns to the
    menu, the page checks the live copy; if it is newer, it reloads on the menu (never mid-hand). ---- */
-const BUILD='b-20261202185211';
+const BUILD='b-20261202185757';
 let updReady=false,updLast=0;
 async function checkUpdate(){
   if(location.protocol==='file:'||!navigator.onLine)return;
   const now=Date.now();if(now-updLast<60000&&!updReady)return;updLast=now;
   try{const r=await fetch('./?u='+now,{cache:'no-store'});if(!r.ok)return;
-    const m=(await r.text()).match(/const BUILD='b-20261202185211']+)'/);
+    const m=(await r.text()).match(new RegExp('\\n'+'const BUI'+'LD=\'([^\']+)\''));
     if(m&&m[1]!==BUILD){updReady=true;applyUpdate()}}catch(e){}
 }
 function applyUpdate(){
