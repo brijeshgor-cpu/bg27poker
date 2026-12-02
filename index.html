@@ -269,6 +269,8 @@ html[data-deck="classic"] .card.dsw::after,html:not([data-deck]) .card.dsw::afte
 .acts.go button:not(:disabled){animation:glow 1s ease-out 2}
 @keyframes glow{0%{box-shadow:0 0 0 0 rgba(184,242,92,.7)}100%{box-shadow:0 0 0 12px rgba(184,242,92,0)}}
 .status.mine{color:var(--lime);font-weight:600}
+.eqv{display:inline-block;margin-top:4px;padding:2px 10px;border-radius:999px;background:#1f2a12;color:var(--lime);font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
+.eqv.eqm{margin:0 0 4px;font-size:15px;white-space:nowrap}
 .status.pop{animation:tpop 1.1s cubic-bezier(.2,.9,.3,1)}
 @keyframes tpop{0%{transform:scale(1)}18%{transform:scale(1.5)}70%{transform:scale(1.5)}100%{transform:scale(1)}}
 @media (prefers-reduced-motion:reduce){.status.pop{animation:none}}
@@ -286,6 +288,12 @@ html[data-deck="classic"] .card.dsw::after,html:not([data-deck]) .card.dsw::afte
 .acts button{min-height:64px;border-radius:999px;border:2px solid var(--line);background:#18181c;color:#fff;font-weight:600;font-size:17px;padding:0 8px}
 .acts .call{background:#fff;color:#000;border-color:#fff}
 .pill.rbm{margin-top:8px;min-height:52px}
+.ystyle .ys-h{display:flex;gap:12px;align-items:center;margin:0 0 8px}
+.ystyle .ys-h b{display:block;font-size:20px;font-weight:600;color:#fff}.ystyle .ys-h small{display:block;font-size:12.5px;color:#a1a1a8;margin-top:2px}
+.ystyle .ys-f:empty{display:none}
+.ystyle .ys-d,.ystyle .ys-n{margin:0 0 8px;font-size:14.5px;color:#c9c9cf;line-height:1.45}
+.ystyle .ys-t{margin:0;font-size:14.5px;color:var(--go);line-height:1.45}.ystyle .ys-t b{color:#fff;font-weight:600}
+.smk{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 8px}.smk .pill{min-height:48px;font-size:16px}
 .acts button.pqd{border-color:var(--go)!important;color:var(--go)!important;background:#12261a!important}
 .status .pq{color:var(--go)}.status .ph{color:#6d6d75;font-size:12.5px}.status .pn{display:block;font-size:12.5px;color:#a1a1a8}
 .acts .fold{color:#ff8a80}
@@ -1152,7 +1160,7 @@ function cabWin(){
 }
 const stageName=()=>STG()[tour.table-1].name;
 const cityStat=()=>{const c=curCity().id;ST.tour.cities=ST.tour.cities||{};return ST.tour.cities[c]=ST.tour.cities[c]||{played:0,won:0}};
-function toMenu(){clearTimeout(timer);tour=null;phase='menu';turn=-1;reroll();renderMenu()}
+function toMenu(){clearTimeout(timer);tour=null;phase='menu';turn=-1;reroll();renderMenu();if(updReady)setTimeout(applyUpdate,300);else checkUpdate()}
 const ICON_LB='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21V11H3.5v10zM15.5 21V6h-7v15zM20.5 21v-7H16v7zM2.5 21h19"/><path d="M12 2.2l.8 1.5 1.6.2-1.2 1.1.3 1.6-1.5-.8-1.5.8.3-1.6-1.2-1.1 1.6-.2z" fill="currentColor" stroke="none"/></svg>';
 const ICON_STATS='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="3.5" y="13" width="3.2" height="7.5" rx="1.6"/><rect x="8.4" y="10" width="3.2" height="10.5" rx="1.6"/><rect x="13.3" y="5" width="3.2" height="15.5" rx="1.6"/><rect x="18.2" y="8.5" width="3.2" height="12" rx="1.6"/></svg>';
 const ICON_GEAR='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M13.9 2.5l.5 2.3a7.6 7.6 0 0 1 1.9 1.1l2.2-.8 1.9 3.3-1.7 1.6a7.7 7.7 0 0 1 0 2.2l1.7 1.6-1.9 3.3-2.2-.8a7.6 7.6 0 0 1-1.9 1.1l-.5 2.3h-3.8l-.5-2.3a7.6 7.6 0 0 1-1.9-1.1l-2.2.8-1.9-3.3 1.7-1.6a7.7 7.7 0 0 1 0-2.2L3.6 8.4l1.9-3.3 2.2.8a7.6 7.6 0 0 1 1.9-1.1l.5-2.3h3.8zM12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8z"/></svg>';
@@ -1191,6 +1199,8 @@ function helpHTML(){
   <h3>Opponent notes</h3><p>Tap any player’s face during a game to see what you’ve seen from them so far: how many hands they play, how often they raise, how often they fold to a bet and whether they’ve been caught bluffing. It also shows the last 5 starting hands they revealed at showdown. The notes start fresh each game.</p>
   <h3>Odds hints</h3><p>Turn them on in Settings (the ⚙ button on the menu screen).</p><ul>
   <li><b>Draw odds</b>: on the flop and turn, the best hand you could still make and the exact chance of it, e.g. <i>Flush: 19.1% on the turn · 35.0% by the river</i>. The numbers match the Hand probabilities sheet. It counts every unseen card, so it is exact for your own cards.</li>
+  <li><b>All-in odds</b>: when everyone left is all-in, all cards are turned face up and each player’s chance to win is shown under their cards, updating as each new card comes.</li>
+  <li><b>Show or muck</b>: when everyone folds to you, choose Show cards or Muck. Showing a bluff makes the AI call you a little lighter for a while; showing a strong hand does the opposite. AI players sometimes show too.</li>
   <li><b>Pre-select</b>: while an AI player is thinking, tap Fold (Check/Fold) or Call/Check to choose early; it ticks green and plays as soon as it’s your turn. Tap again to cancel. If the bet changes before your turn, a pre-selected call or check is cleared so you can decide again.</li>
   <li><b>Made hands</b>: from two pair up, your hand is named in small green text above the buttons, e.g. <i>You have a full house · 9s full of Queens</i>.</li>
   <li><b>Win chance</b>: tap your own player box (or the odds line) to see your chance of winning on the flop, turn and river against the players still in, assuming random cards. Exact against one opponent; simulated against more.</li>
@@ -1247,7 +1257,7 @@ function startHand(){
   for(const p of P){
     const was=!p.out;p.out=p.chips<=0;
     if(tour&&was&&p.out&&!p.human&&P[0].chips>0)tour.run.elim++;
-    Object.assign(p,{hand:[],folded:false,allIn:false,bet:0,total:0,acted:false,act:'',show:false,won:0,refund:0,best:null,hv:0,hp:0,la:0})}
+    Object.assign(p,{hand:[],folded:false,allIn:false,bet:0,total:0,acted:false,act:'',show:false,won:0,refund:0,best:null,hv:0,hp:0,la:0,eqv:null})}
   if(P[0].out){
     if(!tour){phase='bust';msg=`You’re out of chips${rebuys?' · rebuys so far: '+rebuys:''}`;return render()}
     const pos=P.filter(p=>!p.out).length+1;
@@ -1353,16 +1363,37 @@ function proceed(from){
   const who=turn,hn=handNo,tick=()=>{if(leaveOpen){timer=setTimeout(tick,300);return}if(phase!=='play'||turn!==who||handNo!==hn||P[who].human)return;aiAct(who)};
   timer=setTimeout(tick,t);
 }
+/* all-in odds: each player's chance to win from here, every remaining card checked (sampled before the flop) */
+function allInEq(){
+  const live=P.filter(inHand);if(live.length<2)return;
+  const seen=new Set([...board,...live.flatMap(p=>p.hand)].map(c=>c.id)),un=DECK.filter(c=>!seen.has(c.id)),need=5-board.length;
+  const w=live.map(()=>0);let n=0;
+  const score=b=>{const v=live.map(p=>eval7(p.hand.concat(b))),top=Math.max(...v),win=v.map((x,i)=>x===top?i:-1).filter(i=>i>=0);
+    win.forEach(i=>w[i]+=1/win.length);n++};
+  if(need===0)score(board);
+  else if(need===1)for(const x of un)score(board.concat([x]));
+  else if(need===2){for(let a=0;a<un.length;a++)for(let b=a+1;b<un.length;b++)score(board.concat([un[a],un[b]]))}
+  else{const a=un.slice();for(let it=0;it<4000;it++){for(let i=0;i<need;i++){const j=i+Math.floor(Math.random()*(a.length-i));[a[i],a[j]]=[a[j],a[i]]}score(board.concat(a.slice(0,need)))}}
+  live.forEach((p,i)=>p.eqv=w[i]/n);
+}
 function endStreet(){
   pre=null;preNote='';
   for(const p of P){p.bet=0;p.acted=false;if(canAct(p))p.act=''}
   curBet=0;minRaise=bb;raises=0;street++;turn=-1;aggIdx=-1;
   if(street===4)return showdown();
+  /* everyone left is all-in: turn the cards face up and show each player's chance before the next card */
+  if(phase!=='runout'&&P.filter(canAct).length<=1){
+    for(const p of P)if(inHand(p))p.show=true;
+    phase='runout';allInEq();render();timer=setTimeout(dealStreet,1500);return;
+  }
+  dealStreet();
+}
+function dealStreet(){
   deck.pop();
   if(street===1)board.push(deck.pop(),deck.pop(),deck.pop());else board.push(deck.pop());
-  if(P.filter(canAct).length<=1){
+  if(phase==='runout'||P.filter(canAct).length<=1){
     for(const p of P)if(inHand(p))p.show=true;
-    phase='runout';render();timer=setTimeout(endStreet,1100);return;
+    phase='runout';allInEq();render();timer=setTimeout(endStreet,1500);return;
   }
   phase='play';render();
   timer=setTimeout(()=>proceed(dealer),reduceMotion()?450:(street===1?2*BOARD_STEP:0)+BOARD_DUR+260);
@@ -1380,9 +1411,24 @@ function recordHand(sd){
     CAB.rec.mostElim=Math.max(CAB.rec.mostElim,r.elim)}
   saveCab();
 }
+/* show or muck: a hand shown after everyone folds tells the table something. A weak hand that bet = a bluff seen,
+   which makes the AI call that player a little lighter; a strong hand shown does the opposite. */
+let muckAsk=false;
+function shownWeak(p){
+  if(board.length>=3){const b=best(p.hand.concat(board)).s,cat=Math.floor(b/15**5),t1=Math.floor(b/15**4)%15;return cat===0||(cat===1&&t1<10)}
+  const [a,b]=p.hand;return !(a.r===b.r&&a.r>=8)&&!(Math.min(a.r,b.r)>=11)&&!(Math.max(a.r,b.r)===14&&Math.min(a.r,b.r)>=10);
+}
+function revealWin(p){
+  p.show=true;const c=profOf(p).raw,weak=shownWeak(p);
+  if(p.la){c.sa++;if(weak)c.sb++}
+  if(!p.human){if(!c.shown)c.shown=[];c.shown.unshift({h:p.hand.map(x=>({r:x.r,s:x.s})),hn:board.length>=3?handName(best(p.hand.concat(board)).s):label(p),won:true});c.shown.length=Math.min(c.shown.length,5)}
+  return weak&&p.la;
+}
 function winUncontested(w){
   const pot=potTotal();w.chips+=pot;w.won=pot;turn=-1;phase='done';recordHand(false);
   msg=(w.human?'You win ':w.name+' wins ')+fmt(pot);
+  muckAsk=!!(w.human&&w.hand.length);
+  if(!w.human&&w.hand.length&&Math.random()<.25){const bl=revealWin(w);msg+=` · shows ${label({hand:w.hand})}${bl?' (a bluff!)':''}`}
   render();
 }
 function showdown(){
@@ -1465,6 +1511,7 @@ function seatHTML(i,t){
     <div class="ch">${p.out?'Out':fmt(p.chips)}</div>
     <div class="ab"><span class="act${p.folded?' f':''}">${p.act}</span>${bubIn(p)}</div>
     <div class="mini">${mini}</div>
+    ${phase==='runout'&&p.eqv!=null&&inHand(p)?`<div class="eqv">${Math.round(p.eqv*100)}%</div>`:''}
     ${hn?`<div class="hn">${hn}</div>`:''}</div>`;
 }
 const blindTag=i=>P[i]&&P[i].out?'':i===sbIdx?'<b class="bl sb">SB</b>':i===bbIdx?'<b class="bl bbt">BB</b>':'';
@@ -1472,6 +1519,9 @@ const bubIn=p=>p.won?`<span class="bub g">+${fmt(p.won)}</span>`:p.refund?`<span
 const amtTxt=(v,max)=>v>=max?'All-in '+fmt(v):fmt(v);
 function controlsHTML(){
   const me=P[0];
+  if(phase==='done'&&muckAsk){
+    return `<div class="msg">${msg}</div><div class="smk"><button class="pill" data-a="showc">Show cards</button><button class="pill" data-a="muck">Muck</button></div><button class="pill btn" data-a="next">Deal next hand</button>`;
+  }
   if(phase==='done'){
     if(!P.some(p=>p.best)||resHidden)return `<div class="msg">${msg}</div>${P.some(p=>p.best)?'<button class="rshow" data-a="resshow">Show results</button>':''}<button class="pill btn" data-a="next">Deal next hand</button>`;
     return `<div class="resov"><div class="resh"><div class="msg">${msg}</div><button class="rx" data-a="reshide" aria-label="Hide results">✕</button></div>${resultsHTML()}</div><button class="pill btn" data-a="next">Deal next hand</button>`;
@@ -1522,7 +1572,8 @@ function controlsHTML(){
 }
 function stage(){
   if(phase==='done')return P.some(p=>p.best)?'Showdown':'Hand over';
-  if(phase==='play'||phase==='runout')return ['Pre-flop','Flop','Turn','River'][Math.min(street,3)];
+  if(phase==='runout')return ['Pre-flop','','','Flop','Turn','River'][board.length]+' · all in';
+  if(phase==='play')return ['Pre-flop','Flop','Turn','River'][Math.min(street,3)];
   return '';
 }
 let pulse=false,resHidden=false,pre=null,preNote='';
@@ -1552,7 +1603,7 @@ function render(t,alert){pulse=!!alert;
   <div class="ctl">${controlsHTML()}</div>
   <div class="me"><div class="hole" style="${me.folded?'opacity:.35':''}">${myCards}</div>
   <div class="box${turn===0&&phase==='play'?' on':''}${me.won?' win':''}" data-a="hp" role="button" tabindex="0" aria-label="Your hand probabilities">
-    <div class="hn top">${me.folded?'Folded':label(me)}</div>
+    <div class="hn top">${me.folded?'Folded':label(me)}</div>${phase==='runout'&&me.eqv!=null&&inHand(me)?`<div class="eqv eqm">${Math.round(me.eqv*100)}%</div>`:''}
     <div class="av">${face(me.av)}${dealer===0?'<b class="d">D</b>':''}${blindTag(0)}</div>
     <div class="nm">${esc(me.name)}</div>
     <div class="ch">${fmt(me.chips)}</div>
@@ -1625,7 +1676,9 @@ app.addEventListener('click',e=>{
   }
   if(a==='prof'&&P[+b.dataset.v])return showProfile(+b.dataset.v);
   if(a==='hp'&&P[0]){if(board.length<3&&hpTab==='win')hpTab='types';else if(board.length>=3&&!hpPicked)hpTab='win';return showHandProbs()}
-  if(a==='next'){resHidden=false;return startHand()}
+  if(a==='showc'&&muckAsk){muckAsk=false;const bl=revealWin(P[0]);msg+=bl?' · you showed a bluff: the AI will call you a little lighter':' · you showed your cards';return render()}
+  if(a==='muck'&&muckAsk){muckAsk=false;msg+=' · mucked';return render()}
+  if(a==='next'){muckAsk=false;resHidden=false;return startHand()}
   if(a==='reshide'){resHidden=true;return render()}
   if(a==='resshow'){resHidden=false;return render()}
   if(a==='menu')return toMenu();
@@ -1946,6 +1999,35 @@ const Q={
 function card(key,title,body){
   return `<section class="sc"><h4>${title}<button class="q" data-a="sq" data-v="${key}" aria-label="What is this?">?</button></h4>${statQ===key?`<p class="qa">${Q[key]}</p>`:''}${body}</section>`;
 }
+/* ---- "Your style": your numbers matched to the closest AI personality, with one tip ---- */
+const MYSTYLE={
+  Rock:['Tight and careful','You play few hands and rarely bet without a strong one. Opponents can steal your blinds and fold when you bet.','Play a few more hands from late seats (see the Starting chart) and bet your strong hands harder.'],
+  Rookie:['Loose and passive','You play lots of hands but mostly call. That pays off opponents when they have it and rarely wins pots by betting.','Fold more weak hands before the flop, and when you do play, bet or raise rather than just calling.'],
+  Maniac:['Loose and aggressive','You play many hands and bet a lot. It wins small pots but costs big ones when someone has a real hand.','Cut the weakest starting hands and slow down when a tight player fights back.'],
+  Shark:['Tight and aggressive','You pick good hands and play them hard: the style strong players use.','Keep it up, and look for spots to steal blinds from late seats.'],
+  Ghost:['Tight and tricky','You play solid hands but often check and call instead of betting, which can hide strength but also lets opponents see free cards.','Bet more of your strong hands on the flop so you get paid and protect them.'],
+  Professor:['Balanced','You mix calling and betting sensibly and play a reasonable number of hands.','Watch the Coach tab for your main leak and tighten that one area.']
+};
+function myStyleOf(s,ag){
+  if(!s||s.hands<20)return null;
+  const v=pc(s.vpip,s.hands),f=pc(s.pfr,s.hands);
+  let st;
+  if(v>=40&&ag>=50)st='Maniac';
+  else if(v>=35&&ag<45)st='Rookie';
+  else if(v<20&&ag<40)st='Rock';
+  else if(v<=30&&ag>=50&&f>=v*.6)st='Shark';
+  else if(v<=30&&ag<35)st='Ghost';
+  else st='Professor';
+  return {st,v,f,ag};
+}
+function styleHTML(s,ag){
+  const r=myStyleOf(s,ag);
+  if(!r)return s.hands?`<section class="sc ystyle"><h4>Your style</h4><p class="ys-n">Play ${20-s.hands} more hand${20-s.hands===1?'':'s'} to see which AI player type you play like.</p></section>`:'';
+  const [tag,desc,tip]=MYSTYLE[r.st],ai=STYLES.find(x=>x.st===r.st);
+  return `<section class="sc ystyle"><h4>Your style</h4>
+    <div class="ys-h"><span class="ys-f">${ai?face(ai.av||''):''}</span><div><b>You play like a ${r.st}</b><small>${tag} · VPIP ${r.v}% · PFR ${r.f}% · Aggression ${r.ag}%</small></div></div>
+    <p class="ys-d">${desc}</p><p class="ys-t"><b>Tip:</b> ${tip}</p></section>`;
+}
 function renderStats(){
   phase='stats';
   const s=statView(),sts=['Preflop','Flop','Turn','River'];
@@ -1956,6 +2038,7 @@ function renderStats(){
   <header class="shd"><button class="bk" data-a="sback" aria-label="Back">${BACK}</button><h2>Statistics</h2><button class="bk" data-a="sreset" aria-label="Reset statistics" style="margin:0 -10px 0 0">${RESET}</button></header>
   <div class="stabs">${tab('all','Total')}${tab('hu','Heads-up')}${tab('mid','2–3 AIs')}${tab('big','4–5 AIs')}</div>
   ${s.hands?'':'<p class="empty">No hands recorded here yet. Play a few hands and your stats appear here.</p>'}
+  ${styleHTML(s,ag)}
   ${card('tiles','Playing style',`<div class="tiles">
     <div class="tile"><b>${pc(s.vpip,s.hands)}<i>%</i></b><span>VPIP</span></div>
     <div class="tile"><b>${pc(s.pfr,s.hands)}<i>%</i></b><span>PFR</span></div>
@@ -2045,8 +2128,29 @@ function renderCab(){
    ${row('Biggest pot won',fmt(R.bigPot))}${row('Best hand',`<span class="bh">${R.bestHand?handName(R.bestHand):'–'}</span>`)}</div></section>
   <p class="empty">Trophies and records are kept on this device, even if you reset your statistics.</p></div>`;
 }
+/* ---- auto-update: BUILD changes on every deploy. When the phone comes back to the game, or returns to the
+   menu, the page checks the live copy; if it is newer, it reloads on the menu (never mid-hand). ---- */
+const BUILD='b-20261202185211';
+let updReady=false,updLast=0;
+async function checkUpdate(){
+  if(location.protocol==='file:'||!navigator.onLine)return;
+  const now=Date.now();if(now-updLast<60000&&!updReady)return;updLast=now;
+  try{const r=await fetch('./?u='+now,{cache:'no-store'});if(!r.ok)return;
+    const m=(await r.text()).match(/const BUILD='b-20261202185211']+)'/);
+    if(m&&m[1]!==BUILD){updReady=true;applyUpdate()}}catch(e){}
+}
+function applyUpdate(){
+  if(!updReady||phase!=='menu'||sheetEl.innerHTML)return;
+  try{sessionStorage.setItem('bg27poker_updated','1')}catch(e){}
+  location.reload();
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
+setInterval(checkUpdate,5*60000);
 /* always open on the menu (Single game). A saved tournament waits under the Tournament tab. */
 mode='single';toMenu();
+try{if(sessionStorage.getItem('bg27poker_updated')){sessionStorage.removeItem('bg27poker_updated');
+  const el=document.getElementById('toast');el.style.top='calc(env(safe-area-inset-top) + 12px)';el.textContent='Updated to the latest version';
+  el.classList.add('show');setTimeout(()=>el.classList.remove('show'),2200)}}catch(e){}
 /* offline play: save the game and every player's face on the phone so it works with no signal (e.g. on the Tube) */
 if('serviceWorker' in navigator&&window.isSecureContext&&location.protocol!=='file:'){
   navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{
