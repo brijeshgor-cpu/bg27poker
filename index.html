@@ -288,6 +288,7 @@ html[data-deck="classic"] .card.dsw::after,html:not([data-deck]) .card.dsw::afte
 .acts button{min-height:64px;border-radius:999px;border:2px solid var(--line);background:#18181c;color:#fff;font-weight:600;font-size:17px;padding:0 8px}
 .acts .call{background:#fff;color:#000;border-color:#fff}
 .pill.rbm{margin-top:8px;min-height:52px}
+.lastp{margin:10px 0 0!important;font-size:15px!important;color:#c9c9cf!important}.lastp b{color:#fff}.lastp b.w{color:#f2c23e}.lastp span{color:#8e8e96;font-size:13px}
 .ystyle .ys-h{display:flex;gap:12px;align-items:center;margin:0 0 8px}
 .ystyle .ys-h b{display:block;font-size:20px;font-weight:600;color:#fff}.ystyle .ys-h small{display:block;font-size:12.5px;color:#a1a1a8;margin-top:2px}
 .ystyle .ys-f:empty{display:none}
@@ -1246,13 +1247,26 @@ function renderMenu(){
     <button class="mcard${mode==='tour'?' sel':''}" data-a="mode" data-v="tour" aria-pressed="${mode==='tour'}">${ICON_TROPHY}<b>Tournament</b><span>City championships</span></button></div></div>
   ${mode==='tour'&&run?resume:mode==='tour'?`${cityCards()}<div class="tinfo"><h3>${curCity().flag} BG27 ${curCity().name} Championship</h3>
     ${isLocked(cityIdx)?`<p class="lkmsg">${LOCK} ${cityIdx===VEGAS?`Win all ${SINGLES.length} city championships to unlock ${curCity().name} (${singlesWon()} of ${SINGLES.length} won).`:`Win the ${CITIES[cityIdx-1].name} Championship to unlock ${curCity().name}.`}</p>`:''}${bracketHTML(isLocked(cityIdx)?-1:0,0,1)}
-    <p class="rec">${curCity().name} wins: <b>${fmt(((ST.tour.cities||{})[curCity().id]||{}).won||0)}</b> of ${fmt(((ST.tour.cities||{})[curCity().id]||{}).played||0)}</p></div>`:`
+    ${lastHTML(curCity())}<p class="rec">${curCity().name} wins: <b>${fmt(((ST.tour.cities||{})[curCity().id]||{}).won||0)}</b> of ${fmt(((ST.tour.cities||{})[curCity().id]||{}).played||0)}</p></div>`:`
   <div class="opsec"><div class="lrow flab"><span>AI opponents</span><span class="lsel">${aiCount} selected<button class="rrl" data-a="reroll" aria-label="Deal new AI players" title="New players">⟳</button></span></div>
   <div class="seg">${[1,2,3,4,5].map(n=>`<button data-a="cnt" data-v="${n}" class="${aiCount===n?'sel':''}" aria-label="${n} AI opponent${n>1?'s':''}${n===1?' (heads-up)':''}">${n}</button>`).join('')}</div>
   <div class="roster" style="grid-template-columns:repeat(${aiCount},minmax(0,1fr))">${roster.slice(0,aiCount).map(a=>`<div class="ai"><span>${face(a.av)}</span><b>${a.name}</b></div>`).join('')}</div></div>`}
   ${mode==='tour'&&run?'':mode==='tour'&&isLocked(cityIdx)?`<button class="pill" disabled>Locked</button>`:`<button class="pill btn" data-a="start">${mode==='tour'?'Start '+curCity().name+' tournament':'Start game'}</button>`}</div>${helpOpen?helpHTML():''}`;
 }
 function put(p,a){a=Math.min(a,p.chips);p.chips-=a;p.bet+=a;p.total+=a;if(p.chips===0)p.allIn=true}
+/* last finishing position in each city's championship, kept on this device */
+let LASTPOS={};try{LASTPOS=JSON.parse(localStorage.getItem('bg27poker_lastpos')||'{}')||{}}catch(e){}
+function saveLast(pos,of){
+  const c=CITIES[tour.city];
+  LASTPOS[c.id]={pos,of,stage:STG().length>1?stageName():'',d:new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short'})};
+  try{localStorage.setItem('bg27poker_lastpos',JSON.stringify(LASTPOS))}catch(e){}
+}
+function lastHTML(c){
+  const l=LASTPOS[c.id];
+  if(!l)return `<p class="lastp">Last finish: <b>not played yet</b></p>`;
+  const won=l.pos===1&&(!l.stage||l.stage===c.stages[c.stages.length-1].name);
+  return `<p class="lastp">Last finish: <b class="${won?'w':''}">${won?'🏆 1st · Champion':ord(l.pos)+' of '+l.of}</b>${l.stage&&!won?` in the ${l.stage}`:''} <span>· ${l.d}</span></p>`;
+}
 function startHand(){
   clearTimeout(timer);raiseOpen=false;winSet=new Set();seen=new Set();msg='';
   for(const p of P){
@@ -1262,6 +1276,7 @@ function startHand(){
   if(P[0].out){
     if(!tour){phase='bust';msg=`You’re out of chips${rebuys?' · rebuys so far: '+rebuys:''}`;return render()}
     const pos=P.filter(p=>!p.out).length+1;
+    saveLast(pos,P.length);
     CAB.rec.mostElim=Math.max(CAB.rec.mostElim,tour.run.elim);tPlayed();CAB.rec.tplayed++;saveCab();postBoard();
     clearRun();phase='bust';msg=`Knocked out in the ${stageName()}`;render();
     sheetRaw('ko',`<div class="em">🃏</div><h2>Knocked out</h2><p>You finished ${ord(pos)} of ${P.length} in the ${curCity().name} ${stageName()}.</p>${summaryHTML(ord(pos)+' of '+P.length)}${bracketHTML(tour.table-1,0)}
@@ -1272,7 +1287,7 @@ function startHand(){
     if(!tour){bucket().gw++;saveStats();phase='champ';msg='You took every chip on the table';return render()}
     ST.tour.tables++;tour.run.tables++;tPlayed();CAB.rec.tables++;CAB.rec.tplayed++;saveCab();setTimeout(postBoard,50);
     if(tour.table>=STG().length){
-      ST.tour.won++;cityStat().won++;saveStats();clearRun();cabWin();
+      ST.tour.won++;cityStat().won++;saveStats();clearRun();cabWin();saveLast(1,P.length);
       const c=CITIES[tour.city];let unl='';
       if(tour.city<VEGAS){const left=SINGLES.length-singlesWon();
         if(!left&&!tour.vegasWas){unl=`<div class="unl">🔓 All ${SINGLES.length} cities won! <b>${CITIES[VEGAS].flag} ${CITIES[VEGAS].name}</b> is now unlocked!</div>`;cityIdx=VEGAS}
@@ -2132,7 +2147,7 @@ function renderCab(){
 }
 /* ---- auto-update: BUILD changes on every deploy. When the phone comes back to the game, or returns to the
    menu, the page checks the live copy; if it is newer, it reloads on the menu (never mid-hand). ---- */
-const BUILD='b-20261202191911';
+const BUILD='b-20261202193445';
 let updReady=false,updLast=0;
 async function checkUpdate(){
   if(location.protocol==='file:'||!navigator.onLine)return;
