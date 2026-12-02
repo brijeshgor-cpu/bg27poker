@@ -1108,9 +1108,7 @@ function helpHTML(){
   <li><b>Bet / Raise</b>: put in more. Drag the slider or tap 1 BB, ½ Pot or Pot, then the white arrow to confirm. Slide all the way right to go all-in.</li></ul>
   <h3>Opponent notes</h3><p>Tap any player’s face during a game to see what you’ve seen from them so far: how many hands they play, how often they raise, how often they fold to a bet and whether they’ve been caught bluffing. The notes start fresh each game.</p>
   <h3>Odds hints</h3><p>Turn them on in Settings (the ⚙ button on the menu screen).</p><ul>
-  <li><b>Draw odds</b>: on the flop and turn, the chance your next cards make a better hand, e.g. <i>Flush: 19% on the turn · 35% by the river</i>. It counts every unseen card, so it is exact for your own cards.</li>
-  <li><b>Pot odds</b>: when you face a bet, how often you need to win for calling to pay off. Call 50 into a pot of 150 and you need to win 25% of the time.</li></ul>
-  <p>Compare the two: if your chance of making the hand is bigger than the share you need, calling pays off over time.</p>
+  <li><b>Draw odds</b>: on the flop and turn, the chance your next cards make a better hand, e.g. <i>Flush: 19% on the turn · 35% by the river</i>. It counts every unseen card, so it is exact for your own cards.</li></ul>
   <h3>All-ins and side pots</h3><p>If you’re all-in you can only win what you put in from each opponent; extra bets between others go to a side pot. If the pot ties, it’s split.</p>`;
   else if(helpTab==='hands')body=`<h3>Hand rankings</h3><p>Strongest first. Faded cards don’t count towards the hand.</p><div class="hands">${HANDS.map(([a,b,c],k)=>`<div class="hrow"><div class="hhd"><span class="hn2">${k+1}</span><div><b>${a}</b><small>${b}</small></div></div><div class="hcs">${handCards(c)}</div></div>`).join('')}</div>
   <p>The winning five cards are outlined in green at showdown, and your current best hand shows under your chips.</p>`;
@@ -1378,14 +1376,12 @@ function controlsHTML(){
   const callTxt=!mine?(toCall>0&&inHand(me)?'Call':'Check'):toCall<=0?'Check':toCall>=me.chips?'All-in '+fmt(me.chips):'Call '+fmt(toCall);
   let status='';
   if(mine)status=toCall>0?`Your turn · ${fmt(Math.min(toCall,me.chips))} to call`:'Your turn';
-  /* pot odds hint: the share of the time you must win for a call to break even */
+  /* draw odds hint (Settings): chance your hand improves */
   let two=false;
   if(mine&&oddsOn){const lines=[],d=inHand(me)?drawOdds():null,pc=v=>Math.round(v*100)+'%';
     if(d)lines.push(board.length===3
       ?`<span class="po dr">${d.name}: <b>${pc(d.next)}</b> on the turn · <b>${pc(d.river)}</b> by the river</span>`
       :`<span class="po dr">${d.name}: <b>${pc(d.next)}</b> on the river · ${d.outs} out${d.outs===1?'':'s'}</span>`);
-    if(toCall>0){const c=Math.min(toCall,me.chips),need=Math.round(c/(pot+c)*100);
-      lines.push(`<span class="po">Call ${fmt(c)} to win ${fmt(pot)} · <b>need ${need}% to win</b></span>`)}
     if(lines.length){status=lines.join('');two=lines.length>1}}
   else if(phase==='runout')status='All in — running it out…';
   else if(phase==='play'&&turn>0)status=(me.folded?'You folded · ':'')+P[turn].name+' is thinking…';
