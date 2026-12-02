@@ -1519,7 +1519,7 @@ function seatHTML(i,t){
   const p=P[i],on=turn===i&&phase==='play';
   const dim=p.out||p.folded;
   let mini='';
-  if(!p.out&&p.hand.length&&!p.folded)mini=p.show?p.hand.map(c=>cardHTML(c)).join(''):'<div class="card back"></div><div class="card back"></div>';
+  if(!p.out&&p.hand.length&&!p.folded)mini=p.show?p.hand.map(c=>cardHTML(c)).join(''):'';   /* face-down cards aren't drawn: the space stays blank until a hand is shown */
   const hn=p.show&&board.length>=3?handName(best(p.hand.concat(board)).s):'';
   return `<div class="seat${on?' on':''}${dim?' dim':''}${p.won?' win':''}" style="--t:${t||1000}ms" data-a="prof" data-v="${i}" role="button" tabindex="0" aria-label="${p.name}: view what you've seen">
     ${on?'<div class="tarr" aria-label="Their turn"></div>':''}<div class="av">${face(p.av)}${dealer===i&&!p.out?'<b class="d">D</b>':''}${blindTag(i)}</div>
@@ -2147,7 +2147,7 @@ function renderCab(){
 }
 /* ---- auto-update: BUILD changes on every deploy. When the phone comes back to the game, or returns to the
    menu, the page checks the live copy; if it is newer, it reloads on the menu (never mid-hand). ---- */
-const BUILD='b-20261202193445';
+const BUILD='b-20261202231555';
 let updReady=false,updLast=0;
 async function checkUpdate(){
   if(location.protocol==='file:'||!navigator.onLine)return;
