@@ -825,7 +825,7 @@ const canAct=p=>inHand(p)&&!p.allIn;
 const potTotal=()=>P.reduce((a,p)=>a+p.total,0);
 /* single games: blinds double every 8 hands. Tournaments: blinds double every BLIND_MIN minutes of play at the table
    (the clock only runs while you're at the table with the game on screen; it's saved with the run) */
-const BLIND_MIN=4,BLIND_MS=BLIND_MIN*60000;
+const BLIND_MIN=2,BLIND_MS=BLIND_MIN*60000;
 const level=()=>tour?1+Math.floor((tour.tPlay||0)/BLIND_MS):1+Math.floor(Math.max(handNo-1,0)/HANDS_PER_LEVEL);
 const clkTxt=()=>{const left=BLIND_MS-((tour.tPlay||0)%BLIND_MS);if(20*2**(level()-1)>bb)return 'up next hand';const t=Math.ceil(left/1000);return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
 let clkLast=Date.now();
@@ -1113,7 +1113,7 @@ function helpHTML(){
   if(helpTab==='rules')body=`
   <h3>The goal</h3><p>Win chips from the AI players. Everyone starts with 1,000. You’re out when you hit zero; you win the game when you hold every chip.</p>
   <h3>How a hand works</h3><ol>
-  <li><b>Blinds.</b> The two players left of the dealer (D) post forced bets: the small and big blind. Blinds start at 10/20 and double every 8 hands in a single game. In tournaments they double every 4 minutes of play; the clock in the top bar shows when they next go up.</li>
+  <li><b>Blinds.</b> The two players left of the dealer (D) post forced bets: the small and big blind. Blinds start at 10/20 and double every 8 hands in a single game. In tournaments they double every 2 minutes of play; the clock in the top bar shows when they next go up.</li>
   <li><b>Pre-flop.</b> Everyone gets two private cards, then a betting round.</li>
   <li><b>Flop.</b> Three shared cards go face up, then another betting round.</li>
   <li><b>Turn</b> and <b>River.</b> One more shared card each, with a betting round after each.</li>
